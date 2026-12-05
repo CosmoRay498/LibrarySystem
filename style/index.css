@@ -1,0 +1,93 @@
+* { 
+    margin: 0; 
+    padding: 0; 
+    box-sizing: border-box; 
+    font-family: Arial, sans-serif; 
+    }
+        body { 
+            background: linear-gradient(135deg, #00529B 0%, #0070c0 100%); 
+            min-height: 100vh; 
+        }
+        .container { 
+            max-width: 900px; 
+            margin: 0 auto; 
+            padding: 40px 20px; 
+            text-align: center; 
+        }
+        .logo { 
+            color: white; 
+            font-size: 28px; 
+            font-weight: bold; 
+            margin-bottom: 10px; 
+        }
+        .logo span { 
+            color: #F9B800; 
+        }
+        h1 { 
+            color: white; 
+            font-size: 36px; 
+            margin-bottom: 15px; 
+        }
+        .subtitle { 
+            color: #e0e0e0; 
+            font-size: 18px; 
+            margin-bottom: 50px; 
+        }
+        .card { 
+            background: white; 
+            border-radius: 12px; 
+            padding: 40px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15); 
+        }
+        .btn { 
+            display: inline-block; 
+            padding: 14px 32px; 
+            border-radius: 6px; 
+            font-size: 18px; 
+            text-decoration: none; 
+            margin: 10px; 
+            transition: 0.3s; 
+            border: none; 
+            cursor: pointer; 
+        }
+        .btn-primary { 
+            background: #00529B; 
+            color: white; 
+        }
+        .btn-primary:hover { 
+            background: #00407a; 
+        }
+        .btn-secondary { 
+            background: #F9B800; 
+            color: #1A1A1A; 
+            font-weight: bold; 
+        }
+        .btn-secondary:hover { 
+            background: #e6a800; 
+        }
+        .features { 
+            display: flex; 
+            justify-content: center; 
+            gap: 30px; 
+            margin-top: 40px; 
+            flex-wrap: wrap; 
+        }
+        .feature-item { 
+            color: white; 
+            flex: 1; 
+            min-width: 150px; 
+        }
+        .feature-item h3 { 
+            font-size: 18px; 
+            margin-bottom: 8px; 
+        }
+        .feature-item p { 
+            font-size: 14px; 
+            opacity: 0.9; 
+        }
+        footer { 
+            color: rgba(255,255,255,0.7); 
+            margin-top: 50px; 
+            font-size: 13px; 
+       
+        }

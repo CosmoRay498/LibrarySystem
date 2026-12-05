@@ -1,0 +1,22 @@
+{
+    "java.project.sourcePaths": [
+        "src"
+    ],
+    "java.project.referencedLibraries": [
+        "src\\WEB-INF\\lib\\gson-2.15.0.jar",
+        "c:\\Users\\throy Maestrecampo\\OneDrive\\Documents\\NetBeansProjects\\Maestrecampo_Throy\\LibrarySystem\\src\\WEB-INF\\lib\\servlet-api.jar"
+    ],
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "java.server.launchMode": "Standard",
+    "java.project.outputPath": "build/classes",
+    
+    "php.validate.executablePath": "C:\\PHP\\php.exe",
+    "php.executablePath": "C:\\PHP\\php.exe",
+    "intelephense.files.maxSize": 10000000,
+    "php.validate.enable": true,
+    "php.suggest.basic": true,
+    "intelephense.enable": true,
+    "intelephense.stubs": [
+        "Core", "PDO", "mysqli", "json", "mbstring"
+    ]
+}
