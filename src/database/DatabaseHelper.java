@@ -1,5 +1,6 @@
 package database;
 
+import models.Admin;
 import models.Rental;
 import models.Student;
 import models.User;
@@ -61,6 +62,95 @@ public class DatabaseHelper {
         usersByID.clear();
         usersByEmail.clear();
     }
+
+        // =====================================================
+    // === ADMIN PROFILE — MISSING METHODS (ADD THESE) ===
+    // =====================================================
+
+    public static boolean updateUserInfo(String userId, String newFullName, String newEmail) {
+        User user = findUserByID(userId);
+        if (user == null) {
+            return false;
+        }
+
+        // Remove old email mapping if email changed
+        if (!newEmail.equals(user.getEmail())) {
+            usersByEmail.remove(user.getEmail());
+        }
+
+        // Create updated user based on type
+        User updatedUser;
+        if (user instanceof Admin) {
+            Admin a = (Admin) user;
+            updatedUser = new Admin(
+                a.getUserID(),
+                newFullName,
+                newEmail,
+                a.getPasswordHash(),
+                a.getAccountStatus(),
+                a.getAccessLevel()
+            );
+        } else if (user instanceof models.Student) {
+            models.Student s = (models.Student) user;
+            updatedUser = new models.Student(
+                s.getUserID(),
+                newFullName,
+                newEmail,
+                s.getPasswordHash(),
+                s.getAccountStatus(),
+                s.getDepartment(),
+                s.getYearLevel()
+            );
+        } else {
+            return false;
+        }
+
+        // Save back to both maps
+        usersByID.put(userId, updatedUser);
+        usersByEmail.put(newEmail, updatedUser);
+        return true;
+    }
+
+    /**
+     * Update user's password hash
+     */
+    public static boolean updateUserPassword(String userId, String newPasswordHash) {
+        User user = findUserByID(userId);
+        if (user == null) {
+            return false;
+        }
+
+        User updatedUser;
+        if (user instanceof Admin) {
+            Admin a = (Admin) user;
+            updatedUser = new Admin(
+                a.getUserID(),
+                a.getFullName(),
+                a.getEmail(),
+                newPasswordHash,
+                a.getAccountStatus(),
+                a.getAccessLevel()
+            );
+        } else if (user instanceof models.Student) {
+            models.Student s = (models.Student) user;
+            updatedUser = new models.Student(
+                s.getUserID(),
+                s.getFullName(),
+                s.getEmail(),
+                newPasswordHash,
+                s.getAccountStatus(),
+                s.getDepartment(),
+                s.getYearLevel()
+            );
+        } else {
+            return false;
+        }
+
+        usersByID.put(userId, updatedUser);
+        usersByEmail.put(updatedUser.getEmail(), updatedUser);
+        return true;
+    }
+
 
         // ===== STUDENT STATISTICS =====
     public static Map<String, Object> getStudentStats(String studentId) {

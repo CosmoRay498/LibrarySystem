@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Students — Library System</title>
+    <link rel="stylesheet" href="css/admin-styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="page-header">
+            <h1><span>🔍</span> Student Search</h1>
+            <a href="student-reports.html" class="btn">← Student Reports</a>
+        </div>
+
+        <div id="messageArea"></div>
+
+        <!-- Search Bar -->
+        <div class="controls-bar">
+            <div class="search-box" style="flex:1; min-width:300px;">
+                <input type="text" id="searchInput" placeholder="Enter name, student ID, or department...">
+            </div>
+            <button class="btn-primary" onclick="performSearch()">🔍 Search</button>
+        </div>
+
+        <!-- Results Table -->
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Full Name</th>
+                        <th>Department</th>
+                        <th>Year Level</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsTable">
+                    <tr>
+                        <td colspan="5" style="text-align:center; padding:40px; color:#64748b;">
+                            Enter a keyword above to search for students
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "../api/students/search";
+
+        async function performSearch() {
+            const q = document.getElementById("searchInput").value.trim();
+            const tbody = document.getElementById("resultsTable");
+
+            if (q === "") {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:40px; color:#64748b;">
+                    Enter a keyword above to search for students
+                </td></tr>`;
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}?q=${encodeURIComponent(q)}`);
+                const results = await res.json();
+                
+                if (results.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:40px; color:#64748b;">
+                        No students found matching "<strong>${escapeHtml(q)}</strong>"
+                    </td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = results.map(s => `
+                    <tr>
+                        <td>${s.permId}</td>
+                        <td>${s.name}</td>
+                        <td>${s.dept}</td>
+                        <td>${s.year}</td>
+                        <td>
+                            <button class="btn-primary btn-sm" onclick="viewStats('${s.id}')">
+                                📊 View Stats
+                            </button>
+                        </td>
+                    </tr>
+                `).join("");
+            } catch (err) {
+                showMessage("Search error: " + err.message, "error");
+            }
+        }
+
+        async function viewStats(studentId) {
+            try {
+                const formData = new URLSearchParams();
+                formData.append("studentId", studentId);
+                
+                const res = await fetch("../admin/search-student", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: formData
+                });
+                const stats = await res.json();
+                
+                alert(
+                    `📊 Rental Statistics\n` +
+                    `────────────────────\n` +
+                    `Total: ${stats.total}\n` +
+                    `Active: ${stats.active}\n` +
+                    `Overdue: ${stats.overdue}\n` +
+                    `Returned: ${stats.returned}`
+                );
+            } catch (err) {
+                showMessage("Error loading stats: " + err.message, "error");
+            }
+        }
+
+        function showMessage(text, type) {
+            const area = document.getElementById("messageArea");
+            area.innerHTML = `<div class="message-box message-${type}">${text}</div>`;
+            setTimeout(() => area.innerHTML = "", 5000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Search on Enter key
+        document.getElementById("searchInput").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") performSearch();
+        });
+    </script>
+</body>
+</html>

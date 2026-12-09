@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rental Records — Library System</title>
+    <link rel="stylesheet" href="css/admin-styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1><span>📋</span> Rental Records</h1>
+            <a href="dashboard.jsp" class="btn">← Back to Dashboard</a>
+        </div>
+
+        <!-- Messages -->
+        <div id="messageArea"></div>
+
+        <!-- Controls -->
+        <div class="controls-bar">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search by student name, ID, or book title...">
+            </div>
+            
+            <select id="statusFilter">
+                <option value="All">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Overdue">Overdue</option>
+                <option value="Returned">Returned</option>
+            </select>
+            
+            <select id="sortBy">
+                <option value="DUE_DATE_ASC">Due Date ↑</option>
+                <option value="DUE_DATE_DESC">Due Date ↓</option>
+                <option value="STUDENT_NAME">Student Name</option>
+                <option value="TITLE">Book Title</option>
+            </select>
+
+            <button class="btn-primary" onclick="loadRecords()">🔄 Refresh</button>
+        </div>
+
+        <!-- Records Table -->
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rental ID</th>
+                        <th>Student Name</th>
+                        <th>Student ID</th>
+                        <th>Item Title</th>
+                        <th>Borrow Date</th>
+                        <th>Due Date</th>
+                        <th>Return Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="recordsTable">
+                    <tr>
+                        <td colspan="9" style="text-align:center; padding:30px; color:#64748b;">
+                            Loading records...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "../api/rentals";
+
+        window.onload = function() {
+            loadRecords();
+            
+            document.getElementById("searchInput").addEventListener("keyup", loadRecords);
+            document.getElementById("statusFilter").addEventListener("change", loadRecords);
+            document.getElementById("sortBy").addEventListener("change", loadRecords);
+        };
+
+        async function loadRecords() {
+            const search = document.getElementById("searchInput").value;
+            const status = document.getElementById("statusFilter").value;
+            const sort = document.getElementById("sortBy").value;
+            
+            const url = `${API_URL}?search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}&sort=${encodeURIComponent(sort)}`;
+            
+            try {
+                const res = await fetch(url);
+                const records = await res.json();
+                renderRecords(records);
+            } catch (err) {
+                showMessage("Error loading records: " + err.message, "error");
+            }
+        }
+
+        function renderRecords(records) {
+            const tbody = document.getElementById("recordsTable");
+            
+            if (records.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:#64748b;">
+                    No rental records found.
+                </td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = records.map(r => {
+                let badgeClass = "badge-active";
+                if (r.status === "Returned") badgeClass = "badge-returned";
+                else if (r.status === "Overdue") badgeClass = "badge-overdue";
+
+                return `
+                <tr>
+                    <td>${r.rentalId}</td>
+                    <td>${r.studentName}</td>
+                    <td>${r.studentId}</td>
+                    <td>${r.itemTitle}</td>
+                    <td>${r.borrowDate || "—"}</td>
+                    <td>${r.dueDate || "—"}</td>
+                    <td>${r.returnDate || "—"}</td>
+                    <td><span class="badge ${badgeClass}">${r.status}</span></td>
+                    <td>
+                        ${r.status !== "Returned" 
+                            ? `<button class="btn-success btn-sm" onclick="markReturned('${r.rentalId}')">✓ Mark Returned</button>`
+                            : `<span style="color:var(--secondary)">✓ Returned</span>`
+                        }
+                    </td>
+                </tr>`;
+            }).join("");
+        }
+
+        async function markReturned(rentalId) {
+            if (!confirm("Mark this item as returned?")) return;
+            
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "markReturned", rentalId: rentalId })
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    showMessage("✅ " + result.message, "success");
+                    loadRecords();
+                } else {
+                    showMessage("❌ " + result.message, "error");
+                }
+            } catch (err) {
+                showMessage("Error: " + err.message, "error");
+            }
+        }
+
+        function showMessage(text, type) {
+            const area = document.getElementById("messageArea");
+            area.innerHTML = `<div class="message-box message-${type}">${text}</div>`;
+            setTimeout(() => area.innerHTML = "", 5000);
+        }
+    </script>
+</body>
+</html>

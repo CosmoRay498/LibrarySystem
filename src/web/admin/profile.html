@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>👤 Administrator Profile — Library System</title>
+    <link rel="stylesheet" href="../style/admin/admin-styles.css">
+    <link rel="stylesheet" href="../style/admin/profile.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="page-header">
+            <h1><span>👤</span> Administrator Profile</h1>
+            <a href="dashboard.html" class="btn">← Back to Dashboard</a>
+        </div>
+
+        <!-- Message Area -->
+        <div id="messageArea"></div>
+
+        <!-- Tabs Navigation -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="info">📋 Personal Info</button>
+            <button class="tab-btn" data-tab="password">🔐 Change Password</button>
+            <button class="tab-btn" data-tab="notifications">🔔 Notifications</button>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tab-content-wrapper">
+            
+            <!-- Tab 1: Personal Information -->
+            <div id="tab-info" class="tab-content active">
+                <div class="card">
+                    <h2>Account Information</h2>
+                    <div class="form-row">
+                        <label>Admin ID</label>
+                        <input type="text" id="adminId" readonly class="input-readonly">
+                    </div>
+                    <div class="form-row">
+                        <label>Access Level</label>
+                        <input type="text" id="accessLevel" readonly class="input-readonly">
+                    </div>
+                    <hr>
+                    <div class="form-row">
+                        <label>Full Name <span class="required">*</span></label>
+                        <input type="text" id="fullName" class="input-text">
+                    </div>
+                    <div class="form-row">
+                        <label>Email Address <span class="required">*</span></label>
+                        <input type="email" id="email" class="input-text">
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn-primary" onclick="saveProfileInfo()">💾 Save Profile Info</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Change Password -->
+            <div id="tab-password" class="tab-content">
+                <div class="card">
+                    <h2>Change Password</h2>
+                    <p class="form-hint">Password must be at least 8 characters long.</p>
+                    <div class="form-row">
+                        <label>Current Password <span class="required">*</span></label>
+                        <input type="password" id="currentPassword" class="input-text">
+                    </div>
+                    <div class="form-row">
+                        <label>New Password <span class="required">*</span></label>
+                        <input type="password" id="newPassword" class="input-text">
+                    </div>
+                    <div class="form-row">
+                        <label>Confirm New Password <span class="required">*</span></label>
+                        <input type="password" id="confirmPassword" class="input-text">
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn-primary" onclick="changePassword()">🔑 Update Password</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Notifications -->
+            <div id="tab-notifications" class="tab-content">
+                <div class="card">
+                    <h2>Notification Preferences</h2>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="emailNotify" checked>
+                        <label for="emailNotify">Email notifications for new student registrations</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="overdueNotify" checked>
+                        <label for="overdueNotify">Alerts when items become overdue</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="reportNotify">
+                        <label for="reportNotify">Weekly summary reports via email</label>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn-primary" onclick="savePreferences()">💾 Save Preferences</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "../admin/profile";
+        let userData = null;
+
+        // Load profile data on page open
+        window.onload = function() {
+            loadProfileData();
+            initTabs();
+        };
+
+        async function loadProfileData() {
+            try {
+                const res = await fetch(API_URL);
+                const result = await res.json();
+                
+                if (!res.ok) throw new Error(result.message || "Failed to load profile");
+                
+                userData = result;
+                document.getElementById("adminId").value = result.userId;
+                document.getElementById("accessLevel").value = result.accessLevel;
+                document.getElementById("fullName").value = result.fullName;
+                document.getElementById("email").value = result.email;
+                
+            } catch (err) {
+                showMessage("❌ " + err.message, "error");
+                setTimeout(() => window.location.href = "login.html", 2000);
+            }
+        }
+
+        // Tab switching logic
+        function initTabs() {
+            document.querySelectorAll(".tab-btn").forEach(btn => {
+                btn.addEventListener("click", function() {
+                    const tabId = this.getAttribute("data-tab");
+                    // Remove active from all
+                    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+                    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+                    // Activate selected
+                    this.classList.add("active");
+                    document.getElementById("tab-" + tabId).classList.add("active");
+                });
+            });
+        }
+
+        // Save Personal Info
+        async function saveProfileInfo() {
+            const fullName = document.getElementById("fullName").value.trim();
+            const email = document.getElementById("email").value.trim();
+            
+            if (!fullName) {
+                showMessage("❌ Full name cannot be empty", "error");
+                return;
+            }
+            if (!email.match(/^[\w.-]+@sti\.edu\.ph$/)) {
+                showMessage("❌ Email must be a valid @sti.edu.ph address", "error");
+                return;
+            }
+            
+            showMessage("⏳ Saving profile...", "info");
+            
+            const formData = new URLSearchParams();
+            formData.append("action", "updateInfo");
+            formData.append("fullName", fullName);
+            formData.append("email", email);
+            
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: formData
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    showMessage("✅ " + result.message, "success");
+                } else {
+                    showMessage("❌ " + result.message, "error");
+                }
+            } catch (err) {
+                showMessage("❌ Error: " + err.message, "error");
+            }
+        }
+
+        // Change Password
+        async function changePassword() {
+            const current = document.getElementById("currentPassword").value;
+            const newPass = document.getElementById("newPassword").value;
+            const confirm = document.getElementById("confirmPassword").value;
+            
+            if (!current || !newPass || !confirm) {
+                showMessage("❌ All password fields are required", "error");
+                return;
+            }
+            if (newPass.length < 8) {
+                showMessage("❌ New password must be at least 8 characters", "error");
+                return;
+            }
+            if (newPass !== confirm) {
+                showMessage("❌ New passwords do not match", "error");
+                return;
+            }
+            if (current === newPass) {
+                showMessage("⚠️ New password must be different from current password", "warning");
+                return;
+            }
+            
+            showMessage("⏳ Updating password...", "info");
+            
+            const formData = new URLSearchParams();
+            formData.append("action", "changePassword");
+            formData.append("currentPassword", current);
+            formData.append("newPassword", newPass);
+            formData.append("confirmPassword", confirm);
+            
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: formData
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    showMessage("✅ " + result.message, "success");
+                    document.getElementById("currentPassword").value = "";
+                    document.getElementById("newPassword").value = "";
+                    document.getElementById("confirmPassword").value = "";
+                } else {
+                    showMessage("❌ " + result.message, "error");
+                }
+            } catch (err) {
+                showMessage("❌ Error: " + err.message, "error");
+            }
+        }
+
+        // Save Notification Preferences
+        async function savePreferences() {
+            const emailNotify = document.getElementById("emailNotify").checked ? "on" : "";
+            const overdueNotify = document.getElementById("overdueNotify").checked ? "on" : "";
+            const reportNotify = document.getElementById("reportNotify").checked ? "on" : "";
+            
+            const formData = new URLSearchParams();
+            formData.append("action", "savePrefs");
+            formData.append("emailNotify", emailNotify);
+            formData.append("overdueNotify", overdueNotify);
+            formData.append("reportNotify", reportNotify);
+            
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: formData
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    showMessage("✅ Preferences saved successfully", "success");
+                } else {
+                    showMessage("❌ " + result.message, "error");
+                }
+            } catch (err) {
+                showMessage("❌ Error: " + err.message, "error");
+            }
+        }
+
+        // Helper: Show message banner
+        function showMessage(text, type) {
+            const area = document.getElementById("messageArea");
+            const colors = {
+                success: "bg-green-100 text-green-800 border-green-400",
+                error: "bg-red-100 text-red-800 border-red-400",
+                warning: "bg-yellow-100 text-yellow-800 border-yellow-400",
+                info: "bg-blue-100 text-blue-800 border-blue-400"
+            };
+            area.innerHTML = `<div class="message-box ${colors[type]}">${text}</div>`;
+            if (type !== "info") {
+                setTimeout(() => area.innerHTML = "", 5000);
+            }
+        }
+    </script>
+</body>
+</html>
