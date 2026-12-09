@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catalog — STI Library Admin</title>
-    <link rel="stylesheet" href="../style/admin/catalog.css">
+    <link rel="stylesheet" href="../style/admin/dashboard.css">
 </head>
 <body>
     <!-- HEADER -->
     <header>
         <div><strong>📚 Library Catalog — Administrator</strong></div>
         <div class="nav">
-            <a href="dashboard.html">← Dashboard</a>
-            <a href="../logout">🚪 Logout</a>
+            <a href="/LibrarySystem/admin/dashboard">← Dashboard</a>
+            <a href="/LibrarySystem/logout">🚪 Logout</a>
         </div>
     </header>
 
@@ -46,7 +46,7 @@
                 <label>Search:</label>
                 <input type="text" id="searchInput" placeholder="Title or ID...">
                 <button onclick="loadItems()">🔄 Refresh</button>
-                <a href="add-item.html" style="margin-left:auto; background:#2E7D32; padding:8px 16px; border-radius:4px; color:white; text-decoration:none;">➕ Add New Item</a>
+                <a href="/LibrarySystem/admin/add-item" style="margin-left:auto; background:#2E7D32; padding:8px 16px; border-radius:4px; color:white; text-decoration:none;">➕ Add New Item</a>
             </div>
         </div>
 
@@ -73,7 +73,7 @@
         </div>
 
         <p style="margin-top:15px; color:#666; font-size:14px;" id="resultCount"></p>
-        <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+        <a href="/LibrarySystem/admin/dashboard" class="back-link">← Back to Dashboard</a>
     </div>
 
     <script>
@@ -87,7 +87,7 @@
 
             try {
                 // Call the servlet that returns catalog data (JSON endpoint)
-                const response = await fetch('../admin/catalog-data');
+                const response = await fetch('/LibrarySystem/admin/catalog-data');
                 if (!response.ok) throw new Error('Server response error');
                 
                 const items = await response.json();
