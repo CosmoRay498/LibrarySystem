@@ -1,12 +1,18 @@
 package database;
 
 import models.Admin;
+import models.BorrowRequest;
 import models.Rental;
+import models.ReturnRequest;
 import models.Student;
 import models.User;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 
 public class DatabaseHelper {
@@ -213,4 +219,153 @@ public class DatabaseHelper {
                         || s.getDepartment().toLowerCase().contains(kw))
                 .collect(java.util.stream.Collectors.toList());
     }
+
+        // === BORROW & RETURN REQUEST STORES ===
+    private static final List<BorrowRequest> allBorrowRequests = new ArrayList<>();
+    private static final List<ReturnRequest> allReturnRequests = new ArrayList<>();
+    private static int borrowRequestCounter = 1000;
+    private static int returnRequestCounter = 5000;
+
+    // === BORROW REQUEST METHODS ===
+    public static String submitBorrowRequest(String studentId, String studentName,
+                                              String itemId, String itemTitle,
+                                              LocalDate pickupDate, int durationDays) {
+        // Validation 1: Active rental limit
+        long activeRentals = getRentalsByStudentId(studentId).stream()
+                .filter(r -> "Active".equals(r.getStatus()))
+                .count();
+        if (activeRentals >= 5) {
+            return "❌ Limit Reached — You may only have 5 active rentals at a time.";
+        }
+
+        // Validation 2: Pending request limit
+        long pendingReqs = allBorrowRequests.stream()
+                .filter(r -> studentId.equals(r.getStudentId())
+                        && "Pending".equals(r.getStatus()))
+                .count();
+        if (pendingReqs >= 2) {
+            return "❌ Pending Requests — You already have 2 pending borrow requests.";
+        }
+
+        // Validation 3: Pickup date not in past
+        if (pickupDate.isBefore(LocalDate.now())) {
+            return "❌ Invalid Date — Pickup date cannot be in the past.";
+        }
+
+        // Validation 4: Duration limits
+        if (durationDays < 1 || durationDays > 30) {
+            return "❌ Invalid Duration — Must be between 1 and 30 days.";
+        }
+
+        // Create request
+        String reqId = "BRQ-" + (++borrowRequestCounter);
+        BorrowRequest req = new BorrowRequest(reqId, studentId, studentName,
+                itemId, itemTitle, pickupDate, durationDays);
+        allBorrowRequests.add(req);
+        return "✅ Request Submitted! Request ID: " + reqId;
+    }
+
+    public static List<BorrowRequest> getBorrowRequestsByStudent(String studentId) {
+        return allBorrowRequests.stream()
+                .filter(r -> studentId.equals(r.getStudentId()))
+                .sorted((a, b) -> b.getRequestDate().compareTo(a.getRequestDate()))
+                .collect(Collectors.toList());
+    }
+
+    public static List<BorrowRequest> getAllBorrowRequests() {
+        return new ArrayList<>(allBorrowRequests);
+    }
+
+    public static boolean approveBorrowRequest(String requestId, String notes) {
+        for (BorrowRequest req : allBorrowRequests) {
+            if (requestId.equals(req.getRequestId()) && "Pending".equals(req.getStatus())) {
+                req.approve(notes);
+                // Auto-create rental record on approval
+                LocalDate due = req.getExpectedPickupDate().plusDays(req.getDurationDays());
+                Rental newRental = new Rental(
+                        "R-" + System.currentTimeMillis(),
+                        req.getStudentId(),
+                        req.getStudentName(),
+                        req.getItemId(),
+                        req.getItemTitle(),
+                        req.getExpectedPickupDate(),
+                        due
+                );
+                allRentals.add(newRental);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean rejectBorrowRequest(String requestId, String reason) {
+        for (BorrowRequest req : allBorrowRequests) {
+            if (requestId.equals(req.getRequestId()) && "Pending".equals(req.getStatus())) {
+                req.reject(reason);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // === RETURN REQUEST METHODS ===
+    public static String submitReturnRequest(String rentalId, String studentId, String studentName,
+                                              String itemTitle, String condition) {
+        // Check if rental exists and is active
+        Rental rental = allRentals.stream()
+                .filter(r -> rentalId.equals(r.getRentalId()) && "Active".equals(r.getStatus()))
+                .findFirst()
+                .orElse(null);
+        if (rental == null) {
+            return "❌ Not Found — No active rental matches this record.";
+        }
+
+        // Check for existing pending return request
+        boolean exists = allReturnRequests.stream()
+                .anyMatch(r -> rentalId.equals(r.getRentalId())
+                        && "Pending".equals(r.getStatus()));
+        if (exists) {
+            return "❌ Pending — A return request for this item is already pending.";
+        }
+
+        String reqId = "RRQ-" + (++returnRequestCounter);
+        ReturnRequest req = new ReturnRequest(reqId, rentalId, studentId, studentName,
+                itemTitle, condition);
+        allReturnRequests.add(req);
+        return "✅ Return Request Submitted! Request ID: " + reqId;
+    }
+
+    public static List<ReturnRequest> getReturnRequestsByStudent(String studentId) {
+        return allReturnRequests.stream()
+                .filter(r -> studentId.equals(r.getStudentId()))
+                .sorted((a, b) -> b.getRequestDate().compareTo(a.getRequestDate()))
+                .collect(Collectors.toList());
+    }
+
+    public static List<ReturnRequest> getAllReturnRequests() {
+        return new ArrayList<>(allReturnRequests);
+    }
+
+    public static boolean approveReturnRequest(String requestId, String notes) {
+        for (ReturnRequest req : allReturnRequests) {
+            if (requestId.equals(req.getRequestId()) && "Pending".equals(req.getStatus())) {
+                req.approve(notes);
+                // Mark rental as returned
+                markRentalAsReturned(req.getRentalId());
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean rejectReturnRequest(String requestId, String reason) {
+        for (ReturnRequest req : allReturnRequests) {
+            if (requestId.equals(req.getRequestId()) && "Pending".equals(req.getStatus())) {
+                req.reject(reason);
+                return true;
+            }
+        }
+        return false;
+    }
+
 }

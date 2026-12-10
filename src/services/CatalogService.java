@@ -6,8 +6,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 public class CatalogService {
-
-    private final AVLTree catalogTree = new AVLTree();
+    private static final AVLTree catalogTree = new AVLTree();
+    private static boolean loaded = false;
 
     // === Result wrapper for API responses ===
     public static class CatalogResult {
@@ -137,5 +137,45 @@ public class CatalogService {
 
     public AVLTree getTree() {
         return catalogTree;
+    }
+
+    private static void ensureLoaded() {
+        if (!loaded) {
+            // Catalog data is managed by initializeSampleData() and/or catalogTree.
+            // Mark it as loaded so database/API mismatches cannot block catalog access.
+            loaded = true;
+        }
+    }
+
+    // For student browsing — public read-only access
+    public static List<LibraryItem> getFilteredCatalog(String type, String genre, String keyword, String sortBy) {
+        ensureLoaded();
+        List<LibraryItem> items = catalogTree.getSortedItems();
+
+        // Type filter
+        if (!"All".equals(type) && type != null) {
+            items = items.stream().filter(i -> i.getType().name().equals(type)).collect(Collectors.toList());
+        }
+        // Genre filter
+        if (!"All".equals(genre) && genre != null) {
+            items = items.stream().filter(i -> genre.equals(i.getGenre())).collect(Collectors.toList());
+        }
+        // Keyword search
+        if (keyword != null && !keyword.isBlank()) {
+            String kw = keyword.toLowerCase();
+            items = items.stream()
+                .filter(i -> i.getTitle().toLowerCase().contains(kw) ||
+                             i.getAuthor().toLowerCase().contains(kw))
+                .collect(Collectors.toList());
+        }
+        // Sort
+        if ("title-desc".equals(sortBy)) {
+            items.sort((a, b) -> b.getTitle().compareToIgnoreCase(a.getTitle()));
+        } else if ("year-asc".equals(sortBy)) {
+            items.sort((a, b) -> Integer.compare(a.getYear(), b.getYear()));
+        } else if ("year-desc".equals(sortBy)) {
+            items.sort((a, b) -> Integer.compare(b.getYear(), a.getYear()));
+        }
+        return items;
     }
 }

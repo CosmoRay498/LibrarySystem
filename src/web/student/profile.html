@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile — Student Portal</title>
+    <link rel="stylesheet" href="../style/student/index.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+            <h1>👤 My Profile</h1>
+        </header>
+
+        <div id="status-bar" class="status">Loading profile...</div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="info">📋 Personal Info</button>
+            <button class="tab-btn" data-tab="password">🔐 Change Password</button>
+        </div>
+
+        <!-- Personal Info Tab -->
+        <div id="info-tab" class="tab-content active">
+            <div class="info-group">
+                <label>Student ID:</label>
+                <span id="profile-id" class="static-field">—</span>
+            </div>
+            <div class="info-group">
+                <label>Department:</label>
+                <span id="profile-dept" class="static-field">—</span>
+            </div>
+            <div class="info-group">
+                <label>Year Level:</label>
+                <span id="profile-year" class="static-field">—</span>
+            </div>
+            
+            <form id="info-form" class="form-group">
+                <div class="form-field">
+                    <label for="input-name">Full Name *</label>
+                    <input type="text" id="input-name" required>
+                </div>
+                <div class="form-field">
+                    <label for="input-email">Email *</label>
+                    <input type="email" id="input-email" required>
+                </div>
+                <button type="submit" class="btn primary">💾 Save Changes</button>
+            </form>
+        </div>
+
+        <!-- Change Password Tab -->
+        <div id="password-tab" class="tab-content">
+            <form id="password-form" class="form-group">
+                <div class="form-field">
+                    <label for="current-password">Current Password *</label>
+                    <input type="password" id="current-password" required>
+                </div>
+                <div class="form-field">
+                    <label for="new-password">New Password * <small>(min. 8 characters)</small></label>
+                    <input type="password" id="new-password" required>
+                </div>
+                <div class="form-field">
+                    <label for="confirm-password">Confirm New Password *</label>
+                    <input type="password" id="confirm-password" required>
+                </div>
+                <button type="submit" class="btn primary">🔑 Update Password</button>
+            </form>
+        </div>
+
+        <div id="message-box" class="message-box"></div>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab + '-tab').classList.add('active');
+                document.getElementById('message-box').textContent = '';
+            });
+        });
+
+        // Load profile data
+        function loadProfile() {
+            fetch('profile')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('profile-id').textContent = data.studentId;
+                        document.getElementById('profile-dept').textContent = data.department;
+                        document.getElementById('profile-year').textContent = data.yearLevel + ' Year';
+                        document.getElementById('input-name').value = data.fullName;
+                        document.getElementById('input-email').value = data.email;
+                        document.getElementById('status-bar').textContent = '✅ Profile loaded';
+                    } else {
+                        document.getElementById('status-bar').textContent = '❌ ' + data.message;
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('status-bar').textContent = '❌ Error loading profile';
+                });
+        }
+
+        // Save info
+        document.getElementById('info-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const formData = new URLSearchParams();
+            formData.append('action', 'updateInfo');
+            formData.append('fullName', document.getElementById('input-name').value);
+            formData.append('email', document.getElementById('input-email').value);
+
+            fetch('profile', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                showMessage(data.success ? 'success' : 'error', data.message);
+            });
+        });
+
+        // Change password
+        document.getElementById('password-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const formData = new URLSearchParams();
+            formData.append('action', 'changePassword');
+            formData.append('currentPassword', document.getElementById('current-password').value);
+            formData.append('newPassword', document.getElementById('new-password').value);
+            formData.append('confirmPassword', document.getElementById('confirm-password').value);
+
+            fetch('profile', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                showMessage(data.success ? 'success' : 'error', data.message);
+                if (data.success) {
+                    document.getElementById('password-form').reset();
+                }
+            });
+        });
+
+        function showMessage(type, text) {
+            const box = document.getElementById('message-box');
+            box.className = 'message-box ' + type;
+            box.textContent = text;
+            setTimeout(() => box.textContent = '', 5000);
+        }
+
+        loadProfile();
+    </script>
+</body>
+</html>

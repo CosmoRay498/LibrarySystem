@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Catalog — Student Portal</title>
+    <link rel="stylesheet" href="../style/admin/catalog.css">
+    <link rel="stylesheet" href="../style/student/index.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+            <h1>📚 Library Catalog</h1>
+        </header>
+        
+        <div class="filters">
+            <select id="type-filter">
+                <option value="All">All Types</option>
+                <option value="BOOK">📕 Books</option>
+                <option value="JOURNAL">📰 Journals</option>
+                <option value="VIDEO">🎬 Videos</option>
+            </select>
+
+            <select id="genre-filter">
+                <option value="All">All Subjects</option>
+                <option value="Computer Science">Computer Science</option>
+                <option value="Engineering">Engineering</option>
+                <option value="Business">Business</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Health Sciences">Health Sciences</option>
+                <option value="Literature">Literature</option>
+                <option value="Research">Research</option>
+            </select>
+
+            <input type="text" id="search-input" placeholder="Search by title or author...">
+
+            <select id="sort-select">
+                <option value="title-asc">Title A→Z</option>
+                <option value="title-desc">Title Z→A</option>
+                <option value="year-asc">Year ↑</option>
+                <option value="year-desc">Year ↓</option>
+            </select>
+
+            <button id="refresh-btn">🔄 Refresh</button>
+        </div>
+
+        <div id="status-bar" class="status">Loading...</div>
+
+        <div class="table-container">
+            <table id="catalog-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Author</th>
+                        <th>Year</th>
+                        <th>Availability</th>
+                    </tr>
+                </thead>
+                <tbody id="catalog-body">
+                    <tr><td colspan="5">Loading items...</td></tr>
+                </tbody>
+                    <div style="margin-top: 20px;">
+                        <a href="borrow-request.html" class="btn-primary">📋 Submit Borrow Request</a>
+                    </div>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function loadCatalog() {
+            const type = document.getElementById('type-filter').value;
+            const genre = document.getElementById('genre-filter').value;
+            const search = document.getElementById('search-input').value;
+            const sort = document.getElementById('sort-select').value;
+
+            document.getElementById('status-bar').textContent = '⏳ Loading...';
+            
+            fetch(`catalog?type=${encodeURIComponent(type)}&genre=${encodeURIComponent(genre)}&search=${encodeURIComponent(search)}&sort=${encodeURIComponent(sort)}`)
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.getElementById('catalog-body');
+                    tbody.innerHTML = '';
+                    
+                    if (data.items.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" class="empty">No items found.</td></tr>';
+                    } else {
+                        data.items.forEach(item => {
+                            const avail = item.availableCopies === -1 
+                                ? '<span class="digital">Digital</span>'
+                                : item.availableCopies > 0 
+                                    ? `<span class="available">✅ ${item.availableCopies}</span>`
+                                    : '<span class="unavailable">❌ 0</span>';
+                            
+                            tbody.innerHTML += `
+                                <tr>
+                                    <td>${item.id}</td>
+                                    <td>${item.title}</td>
+                                    <td>${item.author}</td>
+                                    <td>${item.year}</td>
+                                    <td>${avail}</td>
+                                </tr>
+                            `;
+                        });
+                    }
+                    document.getElementById('status-bar').textContent = 
+                        `✅ Showing ${data.total} item(s)`;
+                })
+                .catch(err => {
+                    document.getElementById('status-bar').textContent = '❌ Error loading catalog';
+                });
+        }
+
+        document.getElementById('type-filter').addEventListener('change', loadCatalog);
+        document.getElementById('genre-filter').addEventListener('change', loadCatalog);
+        document.getElementById('search-input').addEventListener('keypress', e => {
+            if (e.key === 'Enter') loadCatalog();
+        });
+        document.getElementById('sort-select').addEventListener('change', loadCatalog);
+        document.getElementById('refresh-btn').addEventListener('click', loadCatalog);
+
+        loadCatalog();
+    </script>
+</body>
+</html>

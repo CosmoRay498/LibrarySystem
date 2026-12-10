@@ -96,4 +96,13 @@ public class Rental {
         this.returnDate = LocalDate.now();
         this.status = "RETURNED";
     }
+
+    public void refreshStatus() {
+        // Only check if currently active — skip if already returned
+        if ("ACTIVE".equals(this.status) && this.dueDate != null) {
+            if (LocalDate.now().isAfter(this.dueDate)) {
+                this.status = "OVERDUE";
+            }
+        }
+    }
 }

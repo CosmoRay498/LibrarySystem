@@ -1,5 +1,6 @@
 package auth;
 import models.User;
+import database.DatabaseHelper;
 
 public class Session {
     private static Session instance;
@@ -11,6 +12,17 @@ public class Session {
         this.isActive = false;
         this.currentUser = null;
         this.sessionToken = null;
+    }
+
+    public void refreshCurrentUser() {
+        if (currentUser != null) {
+            String userId = currentUser.getUserID();
+            // Fetch fresh copy from database
+            User freshUser = DatabaseHelper.findUserByID(userId);
+            if (freshUser != null) {
+                this.currentUser = freshUser;
+            }
+        }
     }
 
     public static Session getInstance() {
@@ -30,6 +42,11 @@ public class Session {
         this.currentUser = null;
         this.isActive = false;
         this.sessionToken = null;
+    }
+
+    public static boolean isStudent() {
+        Session s = getInstance();
+        return s.isActive && "Student".equals(s.getUserRole());
     }
 
     public User getCurrentUser() { return currentUser; }
