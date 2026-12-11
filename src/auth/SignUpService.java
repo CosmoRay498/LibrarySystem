@@ -1,16 +1,17 @@
 package auth;
+
 import database.DatabaseHelper;
 import models.Student;
 import models.Admin;
 import validation.StudentIDValidator;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public class SignUpService {
-
     private static final Pattern STUDENT_EMAIL_PATTERN =
-        Pattern.compile("^[\\w.-]+@student\\.sti\\.edu\\.ph$");
+        Pattern.compile("^[\\w.-]+@student\\.sti\\.edu\\.ph$", Pattern.CASE_INSENSITIVE);
     private static final Pattern ADMIN_EMAIL_PATTERN =
-        Pattern.compile("^[\\w.-]+@sti\\.edu\\.ph$");
+        Pattern.compile("^[\\w.-]+@sti\\.edu\\.ph$", Pattern.CASE_INSENSITIVE);
     private static final int MIN_PASSWORD_LENGTH = 8;
 
     public static class SignUpResult {
@@ -28,131 +29,89 @@ public class SignUpService {
     }
 
     public static SignUpResult registerStudent(String studentID, String fullName,
-            String email, String password, String confirmPassword,
-            String department, int yearLevel) {
-
-        // 1. Required fields validation
-        if (isNullOrBlank(studentID) || isNullOrBlank(fullName) ||
-            isNullOrBlank(email) || isNullOrBlank(password) ||
-            isNullOrBlank(confirmPassword) || isNullOrBlank(department)) {
-            return new SignUpResult(false, "All required fields must be filled.", null, null);
+            String email, String password, String confirmPassword, String department, int yearLevel) {
+        if (isNullOrBlank(studentID) || isNullOrBlank(fullName) || isNullOrBlank(email)
+                || isNullOrBlank(password) || isNullOrBlank(confirmPassword) || isNullOrBlank(department)) {
+            return fail("All required fields must be filled.");
         }
+        studentID = studentID.trim();
+        email = email.trim().toLowerCase(Locale.ROOT);
+        fullName = fullName.trim();
+        department = department.trim();
 
-        // 2. Student ID validation
         if (!StudentIDValidator.isValid(studentID)) {
-            return new SignUpResult(false,
-                "Invalid Student ID format. Use: 02000 + 6 digits (e.g., 02000123456)",
-                null, null);
+            return fail("Invalid Student ID format. Use: 02000 + 6 digits (e.g., 02000123456).");
         }
-        if (yearLevel < 1 || yearLevel > 4) {
-            return new SignUpResult(false, "Year level must be between 1 and 4.", null, null);
-        }
-
-        // 3. Email validation
+        if (yearLevel < 1 || yearLevel > 4) return fail("Year level must be between 1 and 4.");
         if (!STUDENT_EMAIL_PATTERN.matcher(email).matches()) {
-            return new SignUpResult(false,
-                "Email must be a valid @student.sti.edu.ph address.", null, null);
+            return fail("Email must be a valid @student.sti.edu.ph address.");
         }
+        if (!password.equals(confirmPassword)) return fail("Passwords do not match.");
+        if (password.length() < MIN_PASSWORD_LENGTH) return fail("Password must be at least 8 characters.");
+        if (DatabaseHelper.userIDExists(studentID)) return fail("This Student ID is already registered.");
+        if (DatabaseHelper.emailExists(email)) return fail("This email is already registered.");
 
-        // 4. Password match
-        if (!password.equals(confirmPassword)) {
-            return new SignUpResult(false, "Passwords do not match.", null, null);
-        }
-
-        // 5. Password length
-        if (password.length() < MIN_PASSWORD_LENGTH) {
-            return new SignUpResult(false,
-                "Password must be at least " + MIN_PASSWORD_LENGTH + " characters.", null, null);
-        }
-
-        // 6. Duplicate check
-        if (DatabaseHelper.userIDExists(studentID)) {
-            return new SignUpResult(false, "This Student ID is already registered.", null, null);
-        }
-        if (DatabaseHelper.emailExists(email)) {
-            return new SignUpResult(false, "This email is already registered.", null, null);
-        }
-
-        // 7. Create student account (Pending approval)
-        String passwordHash = hashPassword(password);
-        Student newStudent = new Student(
-            studentID, fullName, email, passwordHash,
-            "Pending", department, yearLevel
-        );
-
-        boolean saved = DatabaseHelper.saveUser(newStudent);
-        if (!saved) {
-            return new SignUpResult(false, "Failed to create account. Please try again.", null, null);
-        }
+        Student student = new Student(studentID, fullName, email, hashPassword(password),
+                "Pending", department, yearLevel);
+        if (!DatabaseHelper.saveUser(student)) return fail("Failed to create account. Please try again.");
 
         return new SignUpResult(true,
-            "Student registration successful! Your account is pending approval. Please wait for library staff approval.",
-            studentID, "/login?msg=signup_success");
+                "Student registration successful! Your account is pending approval. Please wait for library staff approval.",
+                studentID, null);
     }
 
-    public static SignUpResult registerAdmin(String adminID, String fullName,
-            String email, String password, String confirmPassword, String accessLevel) {
+    public static SignUpResult registerAdmin(String adminID, String fullName, String email,
+            String password, String confirmPassword, String accessLevel) {
         return saveAdmin(adminID, fullName, email, password, confirmPassword, accessLevel, "Active");
     }
-    
-        public static SignUpResult requestLibrarianAccount(String staffID, String fullName,
-            String email, String password, String confirmPassword, String accessLevel, String accountStatus) {
-        if (StudentIDValidator.isValid(staffID)) {
-            return new SignUpResult(false, "Invalid Staff ID format. Staff IDs should not follow the Student ID format.", null, null);
-        }
-        return saveAdmin(staffID, fullName, email, password, confirmPassword, accessLevel, accountStatus);
+
+    // Public signup must never grant active administrator privileges.
+    public static SignUpResult requestLibrarianAccount(String staffID, String fullName,
+            String email, String password, String confirmPassword) {
+        return requestLibrarianAccount(staffID, fullName, email, password, confirmPassword,
+                "Librarian", "Pending");
     }
 
-        private static SignUpResult saveAdmin(String adminID, String fullName,
+    public static SignUpResult requestLibrarianAccount(String staffID, String fullName,
             String email, String password, String confirmPassword, String accessLevel, String accountStatus) {
-        if (isNullOrBlank(adminID) || isNullOrBlank(fullName) ||
-            isNullOrBlank(email) || isNullOrBlank(password)) {
-            return new SignUpResult(false, "All required fields must be filled.", null, null);
+        if (isNullOrBlank(staffID) || StudentIDValidator.isValid(staffID)) {
+            return fail("Enter a valid Staff ID that is different from the student ID format.");
         }
+        return saveAdmin(staffID.trim(), fullName, email, password, confirmPassword,
+                accessLevel, "Pending");
+    }
 
-        if (!ADMIN_EMAIL_PATTERN.matcher(email).matches()) {
-            return new SignUpResult(false,
-                "Admin email must be a valid @sti.edu.ph address.", null, null);
+    private static SignUpResult saveAdmin(String adminID, String fullName, String email,
+            String password, String confirmPassword, String accessLevel, String accountStatus) {
+        if (isNullOrBlank(adminID) || isNullOrBlank(fullName) || isNullOrBlank(email)
+                || isNullOrBlank(password) || isNullOrBlank(confirmPassword)) {
+            return fail("All required fields must be filled.");
         }
+        adminID = adminID.trim();
+        email = email.trim().toLowerCase(Locale.ROOT);
+        fullName = fullName.trim();
+        if (!ADMIN_EMAIL_PATTERN.matcher(email).matches()) return fail("Admin email must be a valid @sti.edu.ph address.");
+        if (!password.equals(confirmPassword)) return fail("Passwords do not match.");
+        if (password.length() < MIN_PASSWORD_LENGTH) return fail("Password must be at least 8 characters.");
+        if (DatabaseHelper.userIDExists(adminID)) return fail("This Staff ID is already registered.");
+        if (DatabaseHelper.emailExists(email)) return fail("This email is already registered.");
 
-        if (!password.equals(confirmPassword)) {
-            return new SignUpResult(false, "Passwords do not match.", null, null);
-        }
-
-        if (password.length() < MIN_PASSWORD_LENGTH) {
-            return new SignUpResult(false,
-                "Password must be at least " + MIN_PASSWORD_LENGTH + " characters.", null, null);
-        }
-
-        if (DatabaseHelper.userIDExists(adminID)) {
-            return new SignUpResult(false, "This Admin ID is already registered.", null, null);
-        }
-        if (DatabaseHelper.emailExists(email)) {
-            return new SignUpResult(false, "This email is already registered.", null, null);
-        }
-
-        String passwordHash = hashPassword(password);
-        Admin newAdmin = new Admin(adminID, fullName, email, passwordHash, accountStatus, accessLevel);
-
-        boolean saved = DatabaseHelper.saveUser(newAdmin);
-        if (!saved) {
-            return new SignUpResult(false, "Failed to create admin account.", null, null);
-        }
-
-        if ("Pending".equals(accountStatus)) {
-            return new SignUpResult(true,
-                "Librarian registration submitted! Contact the library administrator for approval.", adminID, null);
-        }
-
+        Admin admin = new Admin(adminID, fullName, email, hashPassword(password), accountStatus, accessLevel);
+        if (!DatabaseHelper.saveUser(admin)) return fail("Failed to create staff account. Please try again.");
         return new SignUpResult(true,
-            "Admin account created successfully.", adminID, "/admin/dashboard");
+                "Librarian registration submitted! Your account is pending administrator approval.",
+                adminID, null);
+    }
+
+    private static SignUpResult fail(String message) {
+        return new SignUpResult(false, message, null, null);
     }
 
     private static boolean isNullOrBlank(String value) {
         return value == null || value.trim().isEmpty();
     }
 
-    // REPLACE with BCrypt in production
+    // Existing account records use this hash; migrate to BCrypt before production deployment.
     private static String hashPassword(String password) {
         return Integer.toHexString(password.hashCode());
     }
