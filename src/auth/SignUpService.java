@@ -3,7 +3,6 @@ import database.DatabaseHelper;
 import models.Student;
 import models.Admin;
 import validation.StudentIDValidator;
-import java.util.UUID;
 import java.util.regex.Pattern;
 
 public class SignUpService {
@@ -45,6 +44,9 @@ public class SignUpService {
                 "Invalid Student ID format. Use: 02000 + 6 digits (e.g., 02000123456)",
                 null, null);
         }
+        if (yearLevel < 1 || yearLevel > 4) {
+            return new SignUpResult(false, "Year level must be between 1 and 4.", null, null);
+        }
 
         // 3. Email validation
         if (!STUDENT_EMAIL_PATTERN.matcher(email).matches()) {
@@ -84,14 +86,25 @@ public class SignUpService {
         }
 
         return new SignUpResult(true,
-            "Account created successfully! Student ID: " + studentID +
-            " — Status: Pending Approval. You will receive a confirmation email shortly.",
+            "Student registration successful! Your account is pending approval. Please wait for library staff approval.",
             studentID, "/login?msg=signup_success");
     }
 
     public static SignUpResult registerAdmin(String adminID, String fullName,
             String email, String password, String confirmPassword, String accessLevel) {
+        return saveAdmin(adminID, fullName, email, password, confirmPassword, accessLevel, "Active");
+    }
+    
+        public static SignUpResult requestLibrarianAccount(String staffID, String fullName,
+            String email, String password, String confirmPassword, String accessLevel, String accountStatus) {
+        if (StudentIDValidator.isValid(staffID)) {
+            return new SignUpResult(false, "Invalid Staff ID format. Staff IDs should not follow the Student ID format.", null, null);
+        }
+        return saveAdmin(staffID, fullName, email, password, confirmPassword, accessLevel, accountStatus);
+    }
 
+        private static SignUpResult saveAdmin(String adminID, String fullName,
+            String email, String password, String confirmPassword, String accessLevel, String accountStatus) {
         if (isNullOrBlank(adminID) || isNullOrBlank(fullName) ||
             isNullOrBlank(email) || isNullOrBlank(password)) {
             return new SignUpResult(false, "All required fields must be filled.", null, null);
@@ -119,11 +132,16 @@ public class SignUpService {
         }
 
         String passwordHash = hashPassword(password);
-        Admin newAdmin = new Admin(adminID, fullName, email, passwordHash, "Active", accessLevel);
+        Admin newAdmin = new Admin(adminID, fullName, email, passwordHash, accountStatus, accessLevel);
 
         boolean saved = DatabaseHelper.saveUser(newAdmin);
         if (!saved) {
             return new SignUpResult(false, "Failed to create admin account.", null, null);
+        }
+
+        if ("Pending".equals(accountStatus)) {
+            return new SignUpResult(true,
+                "Librarian registration submitted! Contact the library administrator for approval.", adminID, null);
         }
 
         return new SignUpResult(true,

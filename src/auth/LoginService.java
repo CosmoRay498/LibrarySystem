@@ -12,6 +12,7 @@ public class LoginService {
         public String userRole;
         public String redirectUrl;
         public String sessionToken;
+        public User user;
 
         public LoginResult(boolean success, String message, String userRole,
                            String redirectUrl, String sessionToken) {
@@ -24,7 +25,11 @@ public class LoginService {
     }
 
     public static LoginResult authenticate(String userIdentifier, String password) {
-        User user;
+        return authenticate(userIdentifier, password, null);
+    }
+
+    public static LoginResult authenticate(String userIdentifier, String password, User preFetchedUser) {
+        User user = preFetchedUser;
 
         // Look up by email or ID
         if (userIdentifier.contains("@")) {
@@ -34,9 +39,10 @@ public class LoginService {
         }
 
         // User not found
-        if (user == null) {
+        if (user == null || (expectedRole != null && !expectedRole.equals(user.getRole()))
+        || !hashPassword(password).equals(user.getPasswordHash())) {
             return new LoginResult(false,
-                "User not found. Please check your Student ID or email.",
+                "The ID, email, or password does not match the selected account type.",
                 null, "/login?error=invalid_credentials", null);
         }
 
@@ -47,18 +53,10 @@ public class LoginService {
                 "Your account is pending approval. Please wait for library staff approval.",
                 null, "/login?error=pending_approval", null);
         }
-        if ("Suspended".equals(status)) {
+        if (!"Active".equals(status)) {
             return new LoginResult(false,
                 "Your account has been suspended. Contact the library administrator.",
                 null, "/login?error=suspended", null);
-        }
-
-        // Verify password
-        String inputHash = hashPassword(password);
-        if (!inputHash.equals(user.getPasswordHash())) {
-            return new LoginResult(false,
-                "Incorrect password. Please try again.",
-                null, "/login?error=invalid_credentials", null);
         }
 
         // Generate session token
@@ -68,11 +66,13 @@ public class LoginService {
         // Role-based redirect
         String redirect = "Student".equals(user.getRole())
             ? "/student/dashboard"
-            : "/admin/dashboard";
+            : "/web/admin/dashboard.html";
 
-        return new LoginResult(true,
+        LoginResult result = new LoginResult(true,
             "Welcome back, " + user.getFullName() + "!",
             user.getRole(), redirect, token);
+        result.user = user; // Attach the user object to the result
+        return result;
     }
 
     public static String logout() {

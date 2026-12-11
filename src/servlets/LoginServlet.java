@@ -22,16 +22,16 @@ public class LoginServlet extends BaseServlet {
             throws ServletException, IOException {
         // If already logged in, redirect to dashboard
         HttpSession session = request.getSession(false);
-        if (session != null && session.getAttribute("currentUser") != null) {
+        if (isLoggedIn(session)) {
             User user = (User) session.getAttribute("currentUser");
             if ("Admin".equals(user.getRole())) {
-                response.sendRedirect(request.getContextPath() + "/admin/dashboard.jsp");
+                response.sendRedirect(request.getContextPath() + "/web/admin/dashboard.html");
             } else {
-                response.sendRedirect(request.getContextPath() + "/student/dashboard.jsp");
+                response.sendRedirect(request.getContextPath() + "/web/student/dashboard.html");
             }
             return;
         }
-        request.getRequestDispatcher("/login.jsp").forward(request, response);
+        request.sendRedirect(request.getContextPath() + "/web/login.html").forward(request, response);
     }
 
     @Override
@@ -42,6 +42,10 @@ public class LoginServlet extends BaseServlet {
         JsonObject result = new JsonObject();
 
         try {
+            if (request.getContentType() == null || !request.getContentType().split(";")[0].equalsIgnoreCase("application/json")) {
+                sendErrorJson(response, 415, "JSON is required.");
+                return;
+            }
             // Read JSON body
             StringBuilder sb = new StringBuilder();
             String line;
@@ -51,29 +55,31 @@ public class LoginServlet extends BaseServlet {
             }
             JsonObject body = gson.fromJson(sb.toString(), JsonObject.class);
             
-            String identifier = body.get("identifier").getAsString().trim();
-            String password = body.get("password").getAsString().trim();
+            String identifier = SignUpServlet.readText(body, "identifier").trim();
+            String password = SignUpServlet.readText(body, "password");
+            String role = SignUpServlet.readText(body, "role"); // Optional: can be null
 
-            if (identifier.isBlank() || password.isBlank()) {
+            if (identifier.isBlank() || password.isBlank() || !("Student".equals(role) || "Admin".equals(role))) {
                 result.addProperty("success", false);
-                result.addProperty("message", "Please fill in all fields.");
+                result.addProperty("message", "Select an account type and fill in all fields.");
                 sendJsonResponse(response, 400, gson.toJson(result));
                 return;
             }
 
             // Authenticate
-            LoginService.LoginResult loginResult = LoginService.authenticate(identifier, password);
+            LoginService.LoginResult loginResult = LoginService.authenticate(identifier, password, role);
             
             if (loginResult.success) {
                 HttpSession session = request.getSession(true);
-                session.setAttribute("currentUser", 
-                    loginResult.sessionToken);
+                request.changeSessionId(); // Prevent session fixation
+                session.setAttribute("currentUser", loginResult.user);
+                session.setAttribute("userRole", loginResult.userRole);
                 session.setMaxInactiveInterval(3600); // 1 hour
                 
                 result.addProperty("success", true);
                 result.addProperty("message", loginResult.message);
                 result.addProperty("role", loginResult.userRole);
-                result.addProperty("redirectUrl", loginResult.redirectUrl);
+                result.addProperty("redirectUrl", request.getContextPath() + loginResult.redirectUrl);
                 
                 sendJsonResponse(response, 200, gson.toJson(result));
             } else {
@@ -82,9 +88,11 @@ public class LoginServlet extends BaseServlet {
                 sendJsonResponse(response, 401, gson.toJson(result));
             }
             
+        } catch (com.google.gson.JsonParseException e) {
+            sendErrorJson(response, 400, gson.toJson(result));
         } catch (Exception e) {
             result.addProperty("success", false);
-            result.addProperty("message", "Server error: " + e.getMessage());
+            result.addProperty("message", "Sign-in is unavailable. Please try again later.");
             sendJsonResponse(response, 500, gson.toJson(result));
         }
     }

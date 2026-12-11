@@ -43,8 +43,8 @@ public class DatabaseHelper {
     private static final Map<String, User> usersByID = new HashMap<>();
     private static final Map<String, User> usersByEmail = new HashMap<>();
 
-    public static boolean saveUser(User user) {
-        if (usersByID.containsKey(user.getUserID())) {
+    public static synchronized boolean saveUser(User user) {
+        if (usersByID.containsKey(user.getUserID()) || usersByEmail.containsKey(user.getEmail())) {
             return false;
         }
         usersByID.put(user.getUserID(), user);

@@ -6,7 +6,7 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
 
-@WebFilter("/admin/*")
+@WebFilter({"/admin/*", "/web/admin/dashboard.html"})
 public class AdminAuthFilter implements Filter {
 
     @Override
@@ -25,7 +25,7 @@ public class AdminAuthFilter implements Filter {
             try (var out = response.getWriter()) {
                 out.println("<h2>❌ Access Denied</h2>");
                 out.println("<p>Administrator privileges required.</p>");
-                out.println("<a href='../login.html'>← Sign In</a>");
+                out.println("<a href='" + request.getContextPath() + "/web/login.html'>← Sign In</a>");
             }
             return; // Stop request chain
         }
