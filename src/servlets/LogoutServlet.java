@@ -9,18 +9,23 @@ import java.io.IOException;
 
 @WebServlet("/logout")
 public class LogoutServlet extends BaseServlet {
-    
+    private void endSession(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        HttpSession session = request.getSession(false);
+        if (session != null) session.invalidate();
+        auth.Session.getInstance().logout();
+        response.sendRedirect(request.getContextPath() + "/web/login.html?msg=loggedout");
+    }
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
-        HttpSession session = request.getSession(false);
-        if (session != null) {
-            session.invalidate();
-        }
-        // Also clear auth session
-        auth.Session.getInstance().logout();
-        
-        response.sendRedirect(request.getContextPath() + "/index.jsp?msg=loggedout");
+        endSession(request, response);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        endSession(request, response);
     }
 }
