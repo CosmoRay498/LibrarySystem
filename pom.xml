@@ -10,6 +10,9 @@
     <packaging>war</packaging>
 
     <name>STI College Library System</name>
+    <build>
+        <finalName>LibrarySystem</finalName>
+    </build>
     <description>STI College Library Resource Management System</description>
 
     <properties>
@@ -34,6 +37,7 @@
 
     <!-- This repository's Java packages currently live directly under src/. -->
     <build>
+        <finalName>LibrarySystem</finalName>
         <sourceDirectory>${project.basedir}/src</sourceDirectory>
         <plugins>
             <plugin>
@@ -54,7 +58,8 @@
                 <configuration>
                     <failOnMissingWebXml>false</failOnMissingWebXml>
                     <webXml>${project.basedir}/src/WEB-INF/web.xml</webXml>
-                    <warSourceDirectory>${project.basedir}/src/web</warSourceDirectory>
+                    <warSourceDirectory>${project.basedir}/src</warSourceDirectory>
+                    <warSourceExcludes>**/*.java,**/*.class,LibrarySystem/**,WEB-INF/lib/**</warSourceExcludes>
                     <webResources>
                         <resource>
                             <directory>${project.basedir}/style</directory>
