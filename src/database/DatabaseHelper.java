@@ -123,7 +123,7 @@ public class DatabaseHelper {
     // === ADMIN PROFILE — MISSING METHODS (ADD THESE) ===
     // =====================================================
 
-    public static boolean updateUserInfo(String userId, String newFullName, String newEmail) {
+    public static synchronized boolean updateUserInfo(String userId, String newFullName, String newEmail) {
         User user = findUserByID(userId);
         if (user == null) {
             return false;
@@ -184,7 +184,7 @@ public class DatabaseHelper {
     /**
      * Update user's password hash
      */
-    public static boolean updateUserPassword(String userId, String newPasswordHash) {
+    public static synchronized boolean updateUserPassword(String userId, String newPasswordHash) {
         User user = findUserByID(userId);
         if (user == null) {
             return false;
