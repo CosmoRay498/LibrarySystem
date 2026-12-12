@@ -48,24 +48,25 @@
     </div>
 
     <script>
-        // Load user info
-        fetch('dashboard')
-            .then(res => res.text())
-            .then(() => {
-                // Set from server attributes
-                const params = new URLSearchParams(window.location.search);
-                const name = '<%= fullName %>';
-                const dept = '<%= department %>';
-                document.getElementById('user-welcome').textContent = 
-                    `Welcome, ${name} | ${dept}`;
-            });
+        const contextPath = window.location.pathname.split('/web/')[0];
+        fetch(contextPath + '/api/session', { credentials: 'same-origin' })
+            .then(async response => {
+                if (!response.ok) throw new Error('Not authenticated');
+                return response.json();
+            })
+            .then(user => {
+                document.getElementById('user-welcome').textContent =
+                    'Welcome, ' + user.fullName + ' | ' + user.role;
+            })
+            .catch(() => window.location.replace(contextPath + '/web/login.html'));
 
         document.getElementById('logout-btn').addEventListener('click', () => {
             if (confirm('Are you sure you want to log out?')) {
-                fetch('../logout', { method: 'POST' })
-                    .then(() => window.location.href = '../login.html');
+                fetch(contextPath + '/logout', { method: 'POST', credentials: 'same-origin' })
+                    .then(() => window.location.replace(contextPath + '/web/login.html'))
+                    .catch(() => window.location.replace(contextPath + '/web/login.html'));
             }
         });
-    </script>
+    </script>ipt>
 </body>
 </html>

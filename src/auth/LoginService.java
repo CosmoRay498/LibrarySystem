@@ -5,7 +5,6 @@ import models.User;
 import java.util.UUID;
 
 public class LoginService {
-
     public static class LoginResult {
         public boolean success;
         public String message;
@@ -14,8 +13,7 @@ public class LoginService {
         public String sessionToken;
         public User user;
 
-        public LoginResult(boolean success, String message, String userRole,
-                           String redirectUrl, String sessionToken) {
+        public LoginResult(boolean success, String message, String userRole, String redirectUrl, String sessionToken) {
             this.success = success;
             this.message = message;
             this.userRole = userRole;
@@ -24,62 +22,55 @@ public class LoginService {
         }
     }
 
-    public static LoginResult authenticate(String userIdentifier, String password) {
-        return authenticate(userIdentifier, password, null);
+    public static LoginResult authenticate(String identifier, String password) {
+        return authenticate(identifier, password, null);
     }
 
-    public static LoginResult authenticate(String userIdentifier, String password, User preFetchedUser) {
-        User user = preFetchedUser;
-
-        // Look up by email or ID
-        if (userIdentifier.contains("@")) {
-            user = DatabaseHelper.findUserByEmail(userIdentifier);
-        } else {
-            user = DatabaseHelper.findUserByID(userIdentifier);
+    public static LoginResult authenticate(String identifier, String password, String expectedRole) {
+        if (identifier == null || password == null || identifier.trim().isEmpty() || password.isEmpty()) {
+            return failed("Enter your ID/email and password.", "/login?error=missing_fields");
         }
 
-        // User not found
+        String lookup = identifier.trim();
+        User user = lookup.contains("@")
+            ? DatabaseHelper.findUserByEmail(lookup.toLowerCase())
+            : DatabaseHelper.findUserByID(lookup);
+
         if (user == null || (expectedRole != null && !expectedRole.equals(user.getRole()))
-        || !hashPassword(password).equals(user.getPasswordHash())) {
-            return new LoginResult(false,
-                "The ID, email, or password does not match the selected account type.",
-                null, "/login?error=invalid_credentials", null);
+                || !hashPassword(password).equals(user.getPasswordHash())) {
+            return failed("The ID, email, or password does not match the selected account type.",
+                    "/login?error=invalid_credentials");
         }
 
-        // Check account status
         String status = user.getAccountStatus();
         if ("Pending".equals(status)) {
-            return new LoginResult(false,
-                "Your account is pending approval. Please wait for library staff approval.",
-                null, "/login?error=pending_approval", null);
+            return failed("Your account is pending approval. Please wait for library staff approval.",
+                    "/login?error=pending_approval");
         }
         if (!"Active".equals(status)) {
-            return new LoginResult(false,
-                "Your account has been suspended. Contact the library administrator.",
-                null, "/login?error=suspended", null);
+            return failed("Your account is suspended or inactive. Contact the library administrator.",
+                    "/login?error=suspended");
         }
 
-        // Generate session token
         String token = UUID.randomUUID().toString();
-        Session.getInstance().login(user, token);
-
-        // Role-based redirect
         String redirect = "Student".equals(user.getRole())
-            ? "/student/dashboard"
-            : "/web/admin/dashboard.html";
+                ? "/web/student/dashboard.html" : "/web/admin/dashboard.html";
 
-        LoginResult result = new LoginResult(true,
-            "Welcome back, " + user.getFullName() + "!",
-            user.getRole(), redirect, token);
-        result.user = user; // Attach the user object to the result
+        LoginResult result = new LoginResult(true, "Welcome back, " + user.getFullName() + "!",
+                user.getRole(), redirect, token);
+        result.user = user;
         return result;
     }
 
+    private static LoginResult failed(String message, String redirect) {
+        return new LoginResult(false, message, null, redirect, null);
+    }
+
     public static String logout() {
-        Session.getInstance().logout();
         return "Logged out successfully.";
     }
 
+    // Kept compatible with the existing registration service.
     private static String hashPassword(String password) {
         return Integer.toHexString(password.hashCode());
     }
