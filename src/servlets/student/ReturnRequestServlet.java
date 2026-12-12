@@ -1,18 +1,13 @@
 package servlets.student;
 
-import auth.Session;
 import com.google.gson.Gson;
 import dto.ReturnRequestResponse;
 import models.Student;
 import services.ReturnRequestService;
-import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.*;
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,63 +16,46 @@ import java.util.Map;
 public class ReturnRequestServlet extends HttpServlet {
     private static final Gson gson = new Gson();
 
-    @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
-            throws ServletException, IOException {
-        resp.setContentType("application/json");
-        resp.setCharacterEncoding("UTF-8");
-        PrintWriter out = resp.getWriter();
-
-        Session session = Session.getSession(req);
-        if (!Session.isStudent()) {
-            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            out.print(gson.toJson(Map.of("error", "Unauthorized")));
-            return;
-        }
-
-        Student student = (Student) session.getUser();
-        List<ReturnRequestResponse> requests = ReturnRequestService.getStudentRequests(student.getUserID());
-        out.print(gson.toJson(requests));
+    private Student currentStudent(HttpServletRequest req) {
+        HttpSession session = req.getSession(false);
+        Object value = session == null ? null : session.getAttribute("currentUser");
+        return value instanceof Student ? (Student) value : null;
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
-            throws ServletException, IOException {
-        resp.setContentType("application/json");
-        resp.setCharacterEncoding("UTF-8");
-        PrintWriter out = resp.getWriter();
-
-        Session session = Session.getSession(req);
-        if (!Session.isStudent()) {
-            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            out.print(gson.toJson(Map.of("error", "Unauthorized")));
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        resp.setContentType("application/json;charset=UTF-8");
+        Student student = currentStudent(req);
+        if (student == null) {
+            resp.setStatus(401);
+            resp.getWriter().print(gson.toJson(Map.of("error", "Unauthorized")));
             return;
         }
+        List<ReturnRequestResponse> requests = ReturnRequestService.getStudentRequests(student.getUserID());
+        resp.getWriter().print(gson.toJson(requests));
+    }
 
-        StringBuilder sb = new StringBuilder();
-        String line;
-        BufferedReader reader = req.getReader();
-        while ((line = reader.readLine()) != null) sb.append(line);
-        Map<String, Object> body = gson.fromJson(sb.toString(), HashMap.class);
-
-        Student student = (Student) session.getUser();
-        String rentalId = (String) body.get("rentalId");
-        String itemTitle = (String) body.get("itemTitle");
-        String condition = (String) body.get("condition");
-
-        String result = ReturnRequestService.submitRequest(
-                rentalId,
-                student.getUserID(),
-                student.getFullName(),
-                itemTitle,
-                condition
-        );
-
-        if (result.startsWith("✅")) {
-            out.print(gson.toJson(Map.of("success", true, "message", result)));
-        } else {
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            out.print(gson.toJson(Map.of("success", false, "message", result)));
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        resp.setContentType("application/json;charset=UTF-8");
+        Student student = currentStudent(req);
+        if (student == null) {
+            resp.setStatus(401);
+            resp.getWriter().print(gson.toJson(Map.of("error", "Unauthorized")));
+            return;
+        }
+        try (BufferedReader reader = req.getReader()) {
+            Map<String, Object> body = gson.fromJson(reader, HashMap.class);
+            String result = ReturnRequestService.submitRequest(
+                    (String) body.get("rentalId"), student.getUserID(),
+                    student.getFullName(), (String) body.get("itemTitle"),
+                    (String) body.get("condition"));
+            boolean success = result.startsWith("✅");
+            if (!success) resp.setStatus(400);
+            resp.getWriter().print(gson.toJson(Map.of("success", success, "message", result)));
+        } catch (Exception e) {
+            resp.setStatus(400);
+            resp.getWriter().print(gson.toJson(Map.of("success", false, "message", "Invalid return request.")));
         }
     }
 }
