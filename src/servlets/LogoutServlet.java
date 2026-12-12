@@ -13,7 +13,6 @@ public class LogoutServlet extends BaseServlet {
             throws IOException {
         HttpSession session = request.getSession(false);
         if (session != null) session.invalidate();
-        auth.Session.getInstance().logout();
         response.sendRedirect(request.getContextPath() + "/web/login.html?msg=loggedout");
     }
 
