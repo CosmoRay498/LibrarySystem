@@ -43,30 +43,80 @@ public class DatabaseHelper {
     private static final Map<String, User> usersByID = new HashMap<>();
     private static final Map<String, User> usersByEmail = new HashMap<>();
 
-    public static synchronized boolean saveUser(User user) {
-        if (usersByID.containsKey(user.getUserID()) || usersByEmail.containsKey(user.getEmail())) {
-            return false;
+    // Load the shared account repository once when the application starts.
+    static {
+        try {
+            for (User user : AccountStore.loadUsers()) {
+                usersByID.put(user.getUserID(), user);
+                usersByEmail.put(user.getEmail().toLowerCase(java.util.Locale.ROOT), user);
+            }
+            System.out.println("[AccountStore] Loaded " + usersByID.size() + " saved accounts.");
+        } catch (java.io.IOException e) {
+            throw new ExceptionInInitializerError("Unable to load saved accounts: " + e.getMessage());
         }
-        usersByID.put(user.getUserID(), user);
-        usersByEmail.put(user.getEmail(), user);
-        return true;
-    }
-    public static User findUserByID(String userID) {
-        return usersByID.get(userID);
-    }
-    public static User findUserByEmail(String email) {
-        return usersByEmail.get(email);
-    }
-    public static boolean userIDExists(String userID) {
-        return usersByID.containsKey(userID);
-    }
-    public static boolean emailExists(String email) {
-        return usersByEmail.containsKey(email);
     }
 
-    public static void clearAll() {
+    public static synchronized boolean saveUser(User user) {
+        if (user == null || user.getUserID() == null || user.getEmail() == null) return false;
+        String emailKey = user.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        if (usersByID.containsKey(user.getUserID()) || usersByEmail.containsKey(emailKey)) return false;
+
+        usersByID.put(user.getUserID(), user);
+        usersByEmail.put(emailKey, user);
+        try {
+            persistUsers();
+            return true;
+        } catch (java.io.IOException e) {
+            usersByID.remove(user.getUserID());
+            usersByEmail.remove(emailKey);
+            System.err.println("[AccountStore] Account save failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public static synchronized User findUserByID(String userID) {
+        return usersByID.get(userID);
+    }
+
+    public static synchronized User findUserByEmail(String email) {
+        return email == null ? null : usersByEmail.get(email.trim().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    public static synchronized boolean userIDExists(String userID) {
+        return usersByID.containsKey(userID);
+    }
+
+    public static synchronized boolean emailExists(String email) {
+        return email != null && usersByEmail.containsKey(email.trim().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    public static synchronized boolean updateAccountStatus(String userID, String status) {
+        User user = usersByID.get(userID);
+        if (user == null || status == null) return false;
+        String previous = user.getAccountStatus();
+        user.setAccountStatus(status);
+        try {
+            persistUsers();
+            return true;
+        } catch (java.io.IOException e) {
+            user.setAccountStatus(previous);
+            System.err.println("[AccountStore] Status update failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private static void persistUsers() throws java.io.IOException {
+        AccountStore.saveUsers(new java.util.ArrayList<>(usersByID.values()));
+    }
+
+    public static synchronized void clearAll() {
         usersByID.clear();
         usersByEmail.clear();
+        try {
+            persistUsers();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Unable to clear saved accounts.", e);
+        }
     }
 
         // =====================================================
@@ -79,9 +129,14 @@ public class DatabaseHelper {
             return false;
         }
 
-        // Remove old email mapping if email changed
-        if (!newEmail.equals(user.getEmail())) {
-            usersByEmail.remove(user.getEmail());
+        String normalizedEmail = newEmail == null ? "" : newEmail.trim().toLowerCase(java.util.Locale.ROOT);
+        User emailOwner = usersByEmail.get(normalizedEmail);
+        if (normalizedEmail.isEmpty() || (emailOwner != null && !emailOwner.getUserID().equals(userId))) {
+            return false;
+        }
+        String oldEmail = user.getEmail();
+        if (!normalizedEmail.equals(oldEmail.toLowerCase(java.util.Locale.ROOT))) {
+            usersByEmail.remove(oldEmail.toLowerCase(java.util.Locale.ROOT));
         }
 
         // Create updated user based on type
@@ -113,8 +168,17 @@ public class DatabaseHelper {
 
         // Save back to both maps
         usersByID.put(userId, updatedUser);
-        usersByEmail.put(newEmail, updatedUser);
-        return true;
+        usersByEmail.put(normalizedEmail, updatedUser);
+        try {
+            persistUsers();
+            return true;
+        } catch (java.io.IOException e) {
+            usersByID.put(userId, user);
+            usersByEmail.remove(normalizedEmail);
+            usersByEmail.put(oldEmail.toLowerCase(java.util.Locale.ROOT), user);
+            System.err.println("[AccountStore] Profile update failed: " + e.getMessage());
+            return false;
+        }
     }
 
     /**
@@ -153,8 +217,16 @@ public class DatabaseHelper {
         }
 
         usersByID.put(userId, updatedUser);
-        usersByEmail.put(updatedUser.getEmail(), updatedUser);
-        return true;
+        usersByEmail.put(updatedUser.getEmail().toLowerCase(java.util.Locale.ROOT), updatedUser);
+        try {
+            persistUsers();
+            return true;
+        } catch (java.io.IOException e) {
+            usersByID.put(userId, user);
+            usersByEmail.put(user.getEmail().toLowerCase(java.util.Locale.ROOT), user);
+            System.err.println("[AccountStore] Password update failed: " + e.getMessage());
+            return false;
+        }
     }
 
 
