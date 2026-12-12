@@ -53,7 +53,6 @@ public class LoginService {
         }
 
         String token = UUID.randomUUID().toString();
-        Session.getInstance().login(user, token);
         String redirect = "Student".equals(user.getRole())
                 ? "/web/student/dashboard.html" : "/web/admin/dashboard.html";
 
@@ -68,7 +67,6 @@ public class LoginService {
     }
 
     public static String logout() {
-        Session.getInstance().logout();
         return "Logged out successfully.";
     }
 
