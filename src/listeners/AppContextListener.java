@@ -12,6 +12,9 @@ public class AppContextListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
+        // Load persistent student/admin accounts before accepting requests.
+        database.DatabaseHelper.initializeAccountStorage();
+
         // Create a thread pool for background tasks
         executorService = Executors.newFixedThreadPool(5);
         event.getServletContext().setAttribute("executorService", executorService);
