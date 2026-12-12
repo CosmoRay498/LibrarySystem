@@ -361,14 +361,14 @@ public class DatabaseHelper {
                 LocalDate due = req.getExpectedPickupDate().plusDays(req.getDurationDays());
                 Rental newRental = new Rental(
                         "R-" + System.currentTimeMillis(),
-                        req.getStudentId(),
                         req.getStudentName(),
-                        req.getItemId(),
+                        req.getStudentId(),
                         req.getItemTitle(),
+                        req.getItemId(),
                         req.getExpectedPickupDate(),
                         due
                 );
-                allRentals.add(newRental);
+                rentalsById.put(newRental.getRentalId(), newRental);
                 return true;
             }
         }
@@ -389,10 +389,8 @@ public class DatabaseHelper {
     public static String submitReturnRequest(String rentalId, String studentId, String studentName,
                                               String itemTitle, String condition) {
         // Check if rental exists and is active
-        Rental rental = allRentals.stream()
-                .filter(r -> rentalId.equals(r.getRentalId()) && "Active".equals(r.getStatus()))
-                .findFirst()
-                .orElse(null);
+        Rental rental = rentalsById.get(rentalId);
+        if (rental != null && !"Active".equalsIgnoreCase(rental.getStatus())) rental = null;
         if (rental == null) {
             return "❌ Not Found — No active rental matches this record.";
         }
