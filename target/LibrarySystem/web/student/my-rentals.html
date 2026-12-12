@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Rentals — Student Portal</title>
+    <link rel="stylesheet" href="../../style/student/index.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="/student/dashboard.html" class="back-link">← Back to Dashboard</a>
+            <h1>📖 My Rentals</h1>
+        </header>
+
+        <div class="summary-cards">
+            <div class="card active">🟢 Active: <span id="active-count">0</span></div>
+            <div class="card overdue">🔴 Overdue: <span id="overdue-count">0</span></div>
+            <div class="card returned">✅ Returned: <span id="returned-count">0</span></div>
+        </div>
+
+        <div id="status-bar" class="status">Loading your rentals...</div>
+
+        <div class="table-container">
+            <table id="rentals-table">
+                <thead>
+                    <tr>
+                        <th>Item Title</th>
+                        <th>Borrowed Date</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="rentals-body">
+                    <tr><td colspan="4">Loading...</td></tr>
+                </tbody>
+                    <div style="margin: 15px 0;">
+                     <a href="return-request.html" class="btn-primary">🔄 Submit Return Request</a>
+                </div>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function loadRentals() {
+            document.getElementById('status-bar').textContent = '⏳ Loading your rentals...';
+            
+            fetch('my-rentals')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('active-count').textContent = data.activeCount;
+                    document.getElementById('overdue-count').textContent = data.overdueCount;
+                    document.getElementById('returned-count').textContent = data.returnedCount;
+
+                    const tbody = document.getElementById('rentals-body');
+                    tbody.innerHTML = '';
+
+                    if (!data.success || data.rentals.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="empty">No rental records found.</td></tr>';
+                    } else {
+                        data.rentals.forEach(rental => {
+                            let statusClass = '';
+                            let statusText = rental.status;
+                            if (rental.status === 'Active') {
+                                statusClass = 'status-active';
+                                statusText = '🟢 Active';
+                            } else if (rental.status === 'Overdue') {
+                                statusClass = 'status-overdue';
+                                statusText = '🔴 OVERDUE';
+                            } else if (rental.status === 'Returned') {
+                                statusClass = 'status-returned';
+                                statusText = '✅ Returned';
+                            }
+
+                            tbody.innerHTML += `
+                                <tr>
+                                    <td>${rental.itemTitle || 'Unknown Item'}</td>
+                                    <td>${rental.borrowDateStr || '-'}</td>
+                                    <td>${rental.dueDateStr || '-'}</td>
+                                    <td class="${statusClass}">${statusText}</td>
+                                </tr>
+                            `;
+                        });
+                    }
+                    document.getElementById('status-bar').textContent = `✅ ${data.message}`;
+                })
+                .catch(err => {
+                    document.getElementById('status-bar').textContent = '❌ Error loading rentals';
+                });
+        }
+
+        loadRentals();
+    </script>
+</body>
+</html>
+

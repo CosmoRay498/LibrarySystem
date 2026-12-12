@@ -1,0 +1,103 @@
+* { margin: 0; 
+        padding: 0; 
+        box-sizing: border-box; 
+        font-family: Arial, sans-serif; 
+}
+        body {
+                background: #f5f7fa; 
+        }
+        
+        /* HEADER */
+        header { 
+                background: #00529B; 
+                color: white; 
+                padding: 15px 30px; 
+                display: flex; 
+                justify-content: space-between; 
+                align-items: center; 
+        }
+        .logo { 
+                font-size: 20px; 
+                font-weight: bold; 
+        }
+        .user-info { 
+                display: flex; 
+                align-items: center; 
+                gap: 20px; 
+        }
+        .logout { 
+                color: #F9B800; 
+                text-decoration: none; 
+                font-weight: bold; 
+        }
+        .logout:hover { 
+                text-decoration: underline; 
+        }
+        
+        /* MAIN CONTENT */
+        .container { 
+                max-width: 1000px;
+                margin: 40px auto; 
+                padding: 0 20px; }
+        .welcome { 
+                background: white; 
+                padding: 25px; 
+                border-radius: 8px; 
+                margin-bottom: 30px; 
+                box-shadow: 0 2px 6px rgba(0,0,0,0.05); 
+        }
+        .welcome h2 { 
+                color: #00529B; 
+                margin-bottom: 8px; 
+        }
+        .welcome p { 
+                color: #666; 
+        }
+        
+        /* GRID OF CARDS */
+        .grid { 
+                display: grid; 
+                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
+                gap: 20px; 
+        }
+        .card { 
+                background: white; 
+                padding: 30px 20px; 
+                border-radius: 8px; 
+                text-align: center; 
+                box-shadow: 0 2px 6px rgba(0,0,0,0.05); 
+                transition: transform 0.2s; 
+        }
+        .card:hover { 
+                transform: translateY(-5px); 
+        }
+        .card h3 { 
+                color: #333; 
+                margin: 15px 0 8px; 
+                font-size: 18px; 
+        }
+        .card p { 
+                color: #888; 
+                font-size: 14px; 
+                margin-bottom: 15px; 
+        }
+        .card a { 
+                display: inline-block; 
+                padding: 8px 20px;
+                background: #00529B; 
+                color: white; 
+                text-decoration: none; 
+                border-radius: 4px; 
+                font-size: 14px; 
+        }
+        .card a:hover { 
+                background: #00407a; 
+        }
+        
+        /* FOOTER */
+        footer { 
+                text-align: center; 
+                margin-top: 60px; 
+                color: #888; 
+                font-size: 13px; 
+        }

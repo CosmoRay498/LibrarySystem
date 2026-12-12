@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — STI Library</title>
+    <link rel="stylesheet" href="../../style/admin/dashboard.css">
+</head>
+<body>
+    <!-- HEADER -->
+    <header>
+        <div class="logo">🏛️ STI COLLEGE LIBRARY — LIBRARIAN</div>
+        <div class="user-info">
+            <span id="adminName">Welcome, Admin</span>
+            <a href="../../logout" class="logout">🚪 Logout</a>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+        <div class="welcome">
+            <h2>Welcome to the Library Management Dashboard</h2>
+            <p>Manage your library catalog, track rentals, and generate reports from one central place.</p>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h3>📚 Catalog</h3>
+                <p>Browse, search, and filter all library items</p>
+                <a href="catalog.html">View Catalog</a>
+            </div>
+            <div class="card">
+                <h3>➕ Add New Item</h3>
+                <p>Add books, journals, or video tutorials</p>
+                <a href="add-item.html">Add Item</a>
+            </div>
+            <div class="card">
+                <h3>📋 Rental Records</h3>
+                <p>Track active and past book rentals</p>
+                <a href="rental-records.html">View Records</a>
+            </div>
+            <div class="card">
+                <h3>📊 Student Reports</h3>
+                <p>View borrowing statistics and history</p>
+                <a href="student-reports.html">View Reports</a>
+            </div>
+        </div>
+    </div>
+
+    <footer>© 2026 STI College — Library Resource Management System</footer>
+
+    <script>
+        const contextPath = window.location.pathname.split('/web/')[0];
+        fetch(contextPath + '/api/session', { credentials: 'same-origin' })
+            .then(async response => {
+                if (!response.ok) throw new Error('Not authenticated');
+                return response.json();
+            })
+            .then(user => {
+                document.getElementById('adminName').textContent = 'Welcome, ' + user.fullName;
+            })
+            .catch(() => window.location.replace(contextPath + '/web/login.html'));
+    </script>
+</body>
+</html>

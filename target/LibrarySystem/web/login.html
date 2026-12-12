@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — STI Library</title>
+    <link rel="stylesheet" href="../style/login.css">
+</head>
+<body>
+    <div class="login-box">
+        <div class="logo">
+            <h1>🏛️ STI COLLEGE LIBRARY</h1>
+            <p id="intro">Sign in to access your library account</p>
+        </div>
+
+        <div class="tab-container" role="group" aria-label="Account action">
+            <button type="button" class="tab" id="loginTab" aria-controls="loginForm" aria-pressed="true">Log In</button>
+            <button type="button" class="tab" id="signupTab" aria-controls="signupForm" aria-pressed="false">Sign Up</button>
+        </div>
+
+        <fieldset class="role-panel">
+            <legend>Account type</legend>
+            <div class="role-options">
+                <label><input type="radio" name="accountType" value="Student" checked><span>Student</span></label>
+                <label><input type="radio" name="accountType" value="Admin"><span>Librarian (Admin)</span></label>
+            </div>
+        </fieldset>
+        <p class="role-hint" id="roleHint" aria-live="polite">Use your student ID or STI student email.</p>
+        <div class="feedback" id="feedback" role="status"></div>
+
+        <form id="loginForm" action="../api/login" method="POST">
+            <label for="loginUser" id="loginUserLabel">Student ID or email</label>
+            <input type="text" id="loginUser" name="identifier" autocomplete="username" required placeholder="02000123456 or student email">
+
+            <label for="loginPass">Password</label>
+            <input type="password" id="loginPass" name="password" autocomplete="current-password" required placeholder="Enter your password">
+
+            <button type="submit" class="btn" id="loginSubmit">Sign In as Student</button>
+        </form>
+
+        <form id="signupForm" action="../api/signup" method="POST" hidden>
+            <label for="fullName">Full Name</label>
+            <input type="text" id="fullName" name="fullName" autocomplete="name" required placeholder="Juan Dela Cruz">
+
+            <label for="signupId" id="signupIdLabel">Student ID</label>
+            <input type="text" id="signupId" name="accountId" required placeholder="02000123456" pattern="02000[0-9]{6}">
+
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" autocomplete="email" required placeholder="yourname@student.sti.edu.ph">
+
+            <fieldset class="student-fields" id="studentFields">
+                <label for="dept">Department</label>
+                <input type="text" id="dept" name="department" required placeholder="Information Technology">
+
+                <label for="yearLevel">Year level</label>
+                <input type="number" id="yearLevel" name="yearLevel" min="1" max="4" required placeholder="1–4">
+            </fieldset>
+
+            <label for="newPass">Password</label>
+            <input type="password" id="newPass" name="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+
+            <label for="confirmPass">Confirm Password</label>
+            <input type="password" id="confirmPass" name="confirmPassword" autocomplete="new-password" required>
+
+            <button type="submit" class="btn" id="signupSubmit">Create Student Account</button>
+        </form>
+
+        <a href="index.html" class="back-link">← Back to Home</a>
+    </div>
+
+    <script>
+        const byId = id => document.getElementById(id);
+        const loginForm = byId('loginForm');
+        const signupForm = byId('signupForm');
+        const roleOptions = [...document.querySelectorAll('[name="accountType"]')];
+        const feedback = byId('feedback');
+        let mode = 'login';
+
+        function showFeedback(message = '', kind = 'error') {
+            feedback.dataset.kind = kind;
+            feedback.textContent = message;
+        }
+
+        function updateView() {
+            const librarian = roleOptions[1].checked;
+            const registering = mode === 'signup';
+            loginForm.hidden = registering;
+            signupForm.hidden = !registering;
+            byId('loginTab').setAttribute('aria-pressed', !registering);
+            byId('signupTab').setAttribute('aria-pressed', registering);
+            byId('intro').textContent = registering
+                ? 'Register for a library account' : 'Sign in to access your library account';
+            byId('roleHint').textContent = registering
+                ? (librarian ? 'Use your STI staff email. Admin access requires approval.'
+                             : 'Use your STI student email and 11-digit student ID.')
+                : (librarian ? 'Use your staff ID or STI staff email.'
+                             : 'Use your student ID or STI student email.');
+            byId('loginUserLabel').textContent = librarian ? 'Staff ID or email' : 'Student ID or email';
+            byId('loginUser').placeholder = librarian ? 'Staff ID or staff email' : '02000123456 or student email';
+            byId('signupIdLabel').textContent = librarian ? 'Staff ID' : 'Student ID';
+            byId('signupId').placeholder = librarian ? 'Enter your staff ID' : '02000123456';
+            if (librarian) byId('signupId').removeAttribute('pattern');
+            else byId('signupId').pattern = '02000[0-9]{6}';
+            byId('email').placeholder = librarian ? 'yourname@sti.edu.ph' : 'yourname@student.sti.edu.ph';
+            byId('studentFields').hidden = librarian;
+            byId('studentFields').disabled = librarian;
+            byId('loginSubmit').textContent = librarian ? 'Sign In as Librarian' : 'Sign In as Student';
+            byId('signupSubmit').textContent = librarian ? 'Request Librarian Account' : 'Create Student Account';
+        }
+
+        for (const action of ['login', 'signup']) {
+            byId(`${action}Tab`).addEventListener('click', () => {
+                mode = action;
+                showFeedback();
+                updateView();
+            });
+        }
+
+        for (const option of roleOptions) {
+            option.addEventListener('change', () => {
+                loginForm.reset();
+                signupForm.reset();
+                showFeedback();
+                updateView();
+            });
+        }
+
+        async function submitAccount(event) {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const signingUp = form === signupForm;
+            const body = Object.fromEntries(new FormData(form));
+            body.role = roleOptions.find(option => option.checked).value;
+            if (signingUp && body.password !== body.confirmPassword) {
+                showFeedback('Passwords do not match.');
+                byId('confirmPass').focus();
+                return;
+            }
+
+            const controls = [byId('loginTab'), byId('signupTab'), ...roleOptions, form.querySelector('button')];
+            controls.forEach(control => control.disabled = true);
+            form.setAttribute('aria-busy', 'true');
+            showFeedback(signingUp ? 'Submitting registration…' : 'Signing in…', 'info');
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                if (!response.headers.get('content-type')?.includes('application/json')) {
+                    throw new Error('Account service unavailable');
+                }
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    showFeedback(result.message || 'Something went wrong. Please try again.');
+                } else if (signingUp) {
+                    signupForm.reset();
+                    mode = 'login';
+                    updateView();
+                    showFeedback(result.message, 'info');
+                    byId('loginUser').focus();
+                } else {
+                    window.location.assign(result.redirectUrl);
+                }
+            } catch {
+                showFeedback('The account service is unavailable here. Use the hosted library portal to sign in or register.');
+            } finally {
+                controls.forEach(control => control.disabled = false);
+                form.removeAttribute('aria-busy');
+            }
+        }
+        loginForm.addEventListener('submit', submitAccount);
+        signupForm.addEventListener('submit', submitAccount);
+        updateView();
+    </script>
+</body>
+</html>

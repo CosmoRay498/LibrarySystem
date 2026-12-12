@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Reports — Library System</title>
+    <link rel="stylesheet" href="../../style/admin/admin-styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1><span>📊</span> Student Reports</h1>
+            <div>
+                <a href="/admin/student-search.html" class="btn btn-primary">🔍 Search Student</a>
+                <a href="/admin/dashboard.html" class="btn" style="margin-left:8px;">← Dashboard</a>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div id="messageArea"></div>
+
+        <!-- Controls -->
+        <div class="controls-bar">
+            <div class="search-box">
+                <input type="text" id="searchDept" placeholder="Filter by department...">
+            </div>
+            
+            <select id="deptFilter">
+                <option value="All">All Departments</option>
+                <option value="BSIT">BSIT</option>
+                <option value="BSCS">BSCS</option>
+                <option value="BSBA">BSBA</option>
+                <option value="BSED">BSED</option>
+                <option value="BSN">BSN</option>
+            </select>
+
+            <button class="btn-primary" onclick="loadReport()">🔄 Refresh</button>
+        </div>
+
+        <!-- Report Table -->
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Full Name</th>
+                        <th>Department</th>
+                        <th>Year Level</th>
+                        <th>Total Rentals</th>
+                        <th>Active</th>
+                        <th>Overdue</th>
+                        <th>Returned</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTable">
+                    <tr>
+                        <td colspan="9" style="text-align:center; padding:30px; color:#64748b;">
+                            Loading report...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Student Detail Modal -->
+    <div id="detailModal" class="modal-backdrop">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>📋 Student Details</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalContent">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "../api/students/reports";
+
+        window.onload = function() {
+            loadReport();
+            document.getElementById("deptFilter").addEventListener("change", loadReport);
+        };
+
+        async function loadReport() {
+            const dept = document.getElementById("deptFilter").value;
+            const url = `${API_URL}?dept=${encodeURIComponent(dept)}`;
+            
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                renderReport(data);
+            } catch (err) {
+                showMessage("Error loading report: " + err.message, "error");
+            }
+        }
+
+        function renderReport(rows) {
+            const tbody = document.getElementById("reportTable");
+            
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:#64748b;">
+                    No student records found.
+                </td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(r => `
+                <tr>
+                    <td>${r.permId}</td>
+                    <td>${r.name}</td>
+                    <td>${r.dept}</td>
+                    <td>${r.year}</td>
+                    <td><strong>${r.total}</strong></td>
+                    <td>${r.active}</td>
+                    <td>${r.overdue > 0 
+                        ? `<span style="color:var(--danger); font-weight:600;">${r.overdue}</span>` 
+                        : r.overdue}</td>
+                    <td>${r.returned}</td>
+                    <td>
+                        <button class="btn-primary btn-sm" onclick="viewDetail('${r.fullId}')">
+                            📄 View
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        async function viewDetail(studentId) {
+            const url = `${API_URL}?studentId=${encodeURIComponent(studentId)}`;
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                showStudentModal(data);
+            } catch (err) {
+                showMessage("Error loading details: " + err.message, "error");
+            }
+        }
+
+        function showStudentModal(data) {
+            const modal = document.getElementById("detailModal");
+            const content = document.getElementById("modalContent");
+            const s = data.student;
+            const st = data.stats;
+            const rentals = data.rentalHistory;
+
+            content.innerHTML = `
+                <div class="stats-grid" style="margin-bottom:20px;">
+                    <div class="stat-card">
+                        <div class="num">${st.total}</div>
+                        <div class="label">Total Rentals</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="num" style="color:var(--primary)">${st.active}</div>
+                        <div class="label">Active</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="num" style="color:var(--warning)">${st.overdue}</div>
+                        <div class="label">Overdue</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="num" style="color:var(--success)">${st.returned}</div>
+                        <div class="label">Returned</div>
+                    </div>
+                </div>
+
+                <dl>
+                    <div class="detail-row">
+                        <dt>Student ID</dt><dd>${s.permId}</dd>
+                    </div>
+                    <div class="detail-row">
+                        <dt>Full Name</dt><dd>${s.name}</dd>
+                    </div>
+                    <div class="detail-row">
+                        <dt>Department</dt><dd>${s.dept}</dd>
+                    </div>
+                    <div class="detail-row">
+                        <dt>Year Level</dt><dd>${s.year}</dd>
+                    </div>
+                </dl>
+
+                <h4 style="margin-top:24px; margin-bottom:12px;">Rental History</h4>
+                ${rentals.length > 0 
+                    ? `<div style="overflow-x:auto;">
+                        <table style="font-size:0.9rem;">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Borrowed</th>
+                                    <th>Due</th>
+                                    <th>Returned</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rentals.map(r => {
+                                    let badge = "badge-active";
+                                    if (r.status === "Returned") badge = "badge-returned";
+                                    else if (r.status === "Overdue") badge = "badge-overdue";
+                                    return `<tr>
+                                        <td>${r.itemTitle}</td>
+                                        <td>${r.borrowDate || "—"}</td>
+                                        <td>${r.dueDate || "—"}</td>
+                                        <td>${r.returnDate || "—"}</td>
+                                        <td><span class="badge ${badge}">${r.status}</span></td>
+                                    </tr>`;
+                                }).join("")}
+                            </tbody>
+                        </table>
+                    </div>`
+                    : `<p style="color:var(--secondary); text-align:center; padding:20px;">
+                        No rental history for this student.
+                    </p>`
+                }
+            `;
+            modal.classList.add("show");
+        }
+
+        function closeModal() {
+            document.getElementById("detailModal").classList.remove("show");
+        }
+
+        function showMessage(text, type) {
+            const area = document.getElementById("messageArea");
+            area.innerHTML = `<div class="message-box message-${type}">${text}</div>`;
+            setTimeout(() => area.innerHTML = "", 5000);
+        }
+
+        // Close modal when clicking outside content
+        document.getElementById("detailModal").addEventListener("click", function(e) {
+            if (e.target === this) closeModal();
+        });
+    </script>
+</body>
+</html>
+               

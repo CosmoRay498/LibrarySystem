@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Return — Library System</title>
+    <link rel="stylesheet" href="../style/student/index.css">
+</head>
+<body>
+    <div class="container">
+        <header class="page-header">
+            <h1>🔄 Request Return</h1>
+            <a href="my-rentals.html" class="btn-secondary">← Back to My Rentals</a>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>Item to Return</label>
+                <input type="text" id="item-title" readonly class="form-control-plaintext">
+                <input type="hidden" id="rental-id">
+            </div>
+
+            <div class="form-group">
+                <label for="condition">Item Condition *</label>
+                <select id="condition" class="form-control" required>
+                    <option value="Good — Clean and undamaged">✅ Good — Clean and undamaged</option>
+                    <option value="Minor Damage — Markings or creases">⚠️ Minor Damage — Markings or creases</option>
+                    <option value="Damaged — Torn pages or water damage">❌ Damaged — Torn pages or water damage</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="notes">Additional Notes</label>
+                <textarea id="notes" class="form-control" rows="3" placeholder="Any issues or observations?"></textarea>
+            </div>
+
+            <div id="message" class="message-area"></div>
+
+            <div class="form-actions">
+                <button id="submit-btn" class="btn-primary">Submit Return</button>
+                <button type="button" class="btn-secondary" onclick="history.back()">Cancel</button>
+            </div>
+        </div>
+
+        <!-- My Return Requests -->
+        <div class="card mt-4">
+            <h3>My Return Requests</h3>
+            <div id="requests-list" class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Item</th>
+                            <th>Request Date</th>
+                            <th>Condition</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requests-tbody">
+                        <tr><td colspan="5" class="text-center">Loading...</id="returnForm">
+                <div class="form-group">
+                    <label for="rentalSelect">Select Active Rental <span class="required">*</span></label>
+                    <select id="rentalSelect" name="rentalId" required>
+                        <option value="">-- Loading rentals... --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="condition">Item Condition <span class="required">*</span></label>
+                    <select id="condition" name="condition" required>
+                        <option value="Good — Clean and undamaged">✅ Good — Clean and undamaged</option>
+                        <option value="Minor Damage — Markings or creases">⚠️ Minor Damage — Markings or creases</option>
+                        <option value="Damaged — Torn pages or water damage">❌ Damaged — Torn pages or water damage</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">Additional Notes</label>
+                    <textarea id="notes" name="notes" rows="3" placeholder="Optional — any issues to report"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="history.back()">Cancel</button>
+                    <button type="submit" class="btn-primary">✅ Submit Return Request</button>
+                </div>
+            </form>
+            <div id="message" class="message" style="display: none;"></div>
+        </div>
+
+        <div class="card">
+            <h3>📤 My Return Requests</h3>
+            <div id="requestsList">Loading...</div>
+        </div>
+    </div>
+
+    <script>
+        // Load active rentals for selection
+        async function loadRentals() {
+            const select = document.getElementById('rentalSelect');
+            try {
+                const res = await fetch('/LibrarySystem/student/my-rentals');
+                const data = await res.json();
+                
+                select.innerHTML = '<option value="">-- Select an item to return --</option>';
+                
+                if (data.success && data.rentals) {
+                    const activeRentals = data.rentals.filter(r => r.status === 'Active');
+                    if (activeRentals.length === 0) {
+                        select.innerHTML += '<option value="">No active rentals to return</option>';
+                        select.disabled = true;
+                    } else {
+                        activeRentals.forEach(r => {
+                            const option = document.createElement('option');
+                            option.value = r.rentalId;
+                            option.textContent = r.itemTitle + ' (Borrowed: ' + r.borrowDate + ')';
+                            option.dataset.title = r.itemTitle;
+                            select.appendChild(option);
+                        });
+                    }
+                }
+            } catch (e) {
+                select.innerHTML = '<option value="">Error loading rentals</option>';
+            }
+        }
+
+        // Submit form
+        document.getElementById('returnForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const msgBox = document.getElementById('message');
+            msgBox.style.display = 'none';
+
+            const selectedOption = document.getElementById('rentalSelect').selectedOptions[0];
+            const rentalId = document.getElementById('rentalSelect').value;
+            const itemTitle = selectedOption ? selectedOption.dataset.title : '';
+            
+            if (!rentalId) {
+                msgBox.style.display = 'block';
+                msgBox.className = 'message error';
+                msgBox.textContent = '⚠️ Please select a rental to return.';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('rentalId', rentalId);
+            formData.append('itemTitle', itemTitle);
+            formData.append('condition', document.getElementById('condition').value);
+
+            try {
+                const res = await fetch('/LibrarySystem/student/return-request', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await res.json();
+                
+                msgBox.style.display = 'block';
+                msgBox.className = 'message ' + (result.success ? 'success' : 'error');
+                msgBox.textContent = result.message;
+                
+                if (result.success) {
+                    this.reset();
+                    loadRentals();
+                    loadRequests();
+                }
+            } catch (err) {
+                msgBox.style.display = 'block';
+                msgBox.className = 'message error';
+                msgBox.textContent = '❌ Network error — please try again';
+            }
+        });
+
+        // Load existing return requests
+        async function loadRequests() {
+            const container = document.getElementById('requestsList');
+            try {
+                const res = await fetch('/LibrarySystem/student/return-request');
+                const data = await res.json();
+                
+                if (!data.success || data.requests.length === 0) {
+                    container.innerHTML = '<p class="text-muted">No return requests submitted yet.</p>';
+                    return;
+                }
+
+                let html = '<table class="data-table"><thead><tr><th>Request ID</th><th>Item</th><th>Requested</th><th>Condition</th><th>Status</th></tr></thead><tbody>';
+                data.requests.forEach(r => {
+                    const statusClass = r.status === 'Pending' ? 'status-pending' :
+                                       r.status === 'Approved' ? 'status-approved' : 'status-rejected';
+                    html += `
+                        <tr>
+                            <td>${r.requestId}</td>
+                            <td>${r.itemTitle}</td>
+                            <td>${r.requestDate}</td>
+                            <td>${r.condition.split(' — ')[0]}</td>
+                            <td><span class="${statusClass}">${r.status}</span></td>
+                        </tr>`;
+                });
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (e) {
+                container.innerHTML = '<p class="text-muted">Could not load requests.</p>';
+            }
+        }
+
+        loadRentals();
+        loadRequests();
+    </script>
+</body>
+</html>

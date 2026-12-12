@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal — STI Library</title>
+    <link rel="stylesheet" href="../../style/student/index.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Student Portal</h1>
+            <p id="user-welcome">Welcome! Loading...</p>
+        </header>
+
+        <nav class="menu-grid">
+            <a href="/student/catalog.html" class="menu-card">
+                <span class="icon">📚</span>
+                <h3>Browse Catalog</h3>
+                <p>Search & filter library items</p>
+            </a>
+            <a href="/student/my-rentals.html" class="menu-card">
+                <span class="icon">📖</span>
+                <h3>My Rentals</h3>
+                <p>View current and past rentals</p>
+            </a>
+            <div class="menu-card disabled">
+                <span class="icon">🤖</span>
+                <h3>AI Subject Reviewer</h3>
+                <p>Coming Soon</p>
+            </div>
+            <div class="menu-card disabled">
+                <span class="icon">📝</span>
+                <h3>Citation Summary</h3>
+                <p>Coming Soon</p>
+            </div>
+            <a href="/student/profile.html" class="menu-card">
+                <span class="icon">👤</span>
+                <h3>My Profile</h3>
+                <p>Account settings</p>
+            </a>
+            <button id="logout-btn" class="menu-card logout">
+                <span class="icon">🚪</span>
+                <h3>Logout</h3>
+                <p>Sign out</p>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        const contextPath = window.location.pathname.split('/web/')[0];
+        fetch(contextPath + '/api/session', { credentials: 'same-origin' })
+            .then(async response => {
+                if (!response.ok) throw new Error('Not authenticated');
+                return response.json();
+            })
+            .then(user => {
+                document.getElementById('user-welcome').textContent =
+                    'Welcome, ' + user.fullName + ' | ' + user.role;
+            })
+            .catch(() => window.location.replace(contextPath + '/web/login.html'));
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            if (confirm('Are you sure you want to log out?')) {
+                fetch(contextPath + '/logout', { method: 'POST', credentials: 'same-origin' })
+                    .then(() => window.location.replace(contextPath + '/web/login.html'))
+                    .catch(() => window.location.replace(contextPath + '/web/login.html'));
+            }
+        });
+    </script>ipt>
+</body>
+</html>

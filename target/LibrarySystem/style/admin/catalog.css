@@ -1,0 +1,109 @@
+* { margin: 0; 
+    padding: 0; 
+    box-sizing: border-box; 
+    font-family: Arial, sans-serif; 
+}
+        body { background: #f5f7fa; 
+        }
+        header { 
+            background: #00529B; 
+            color: white; 
+            padding: 15px 30px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .nav a { 
+            color: white; 
+            text-decoration: none; 
+            margin-left: 20px; 
+        }
+        .nav a:hover { text-decoration: underline; 
+        }
+        
+        .container { 
+            max-width: 1100px; 
+            margin: 30px auto; 
+            padding: 0 20px; 
+        }
+        .page-title { margin-bottom: 25px; 
+        }
+        .page-title h2 { color: #00529B; 
+        }
+        
+        /* FILTER BAR */
+        .filters { 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            margin-bottom: 25px; 
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05); 
+        }
+        .filter-row { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 15px; 
+            align-items: center; 
+        }
+        select, input, button { 
+            padding: 8px 12px; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+            font-size: 14px; }
+        button { 
+            background: #00529B; 
+            color: white; 
+            border: none; 
+            cursor: pointer; 
+        }
+        button:hover { background: #00407a; 
+        }
+        
+        /* ITEM TABLE */
+        .table-container { 
+            background: white; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05); 
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+        }
+        th, td { 
+            padding: 14px 16px; 
+            text-align: left; 
+            border-bottom: 1px solid #eee; 
+        }
+        th { 
+            background: #f8f9fa; 
+            font-weight: bold; 
+            color: #333; 
+            font-size: 14px; 
+        }
+        td { font-size: 14px; 
+            color: #555; 
+        }
+        tr:hover { background: #f9f9f9; 
+        }
+        .status-avail { color: #2E7D32; 
+            font-weight: bold; 
+        }
+        .status-digital { color: #00529B; 
+            font-weight: bold; 
+        }
+        
+        .back-link { 
+            display: inline-block; 
+            margin-top: 20px; 
+            color: #00529B; 
+            text-decoration: none; 
+        }
+        .back-link:hover { text-decoration: underline; 
+        }
+        
+        .loading { 
+            text-align: center; 
+            padding: 40px; 
+            color: #666; 
+        }

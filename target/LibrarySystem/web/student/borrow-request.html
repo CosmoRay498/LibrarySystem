@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Borrow — Library System</title>
+    <link rel="stylesheet" href="../../style/student/index.css">
+</head>
+<body>
+    <div class="container">
+        <header class="page-header">
+            <h1>📋 Request Borrow</h1>
+            <a href="/student/catalog.html" class="btn-secondary">← Back to Catalog</a>
+        </header>
+
+        <div class="card">
+            <div id="item-info" class="form-group">
+                <label>Selected Item</label>
+                <input type="text" id="item-title" readonly class="form-control-plaintext">
+                <input type="hidden" id="item-id">
+            </div>
+
+            <div class="form-group">
+                <label for="pickup-date">Pickup Date *</label>
+                <input type="date" id="pickup-date" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label for="duration">Borrow Duration (days) *</label>
+                <input type="number" id="duration" class="form-control" min="1" max="30" value="7" required>
+                <small class="text-muted">1–30 days, default: 7 days</small>
+            </div>
+
+            <div class="form-group">
+                <label for="notes">Special Notes (optional)</label>
+                <textarea id="notes" class="form-control" rows="3" placeholder="Any special requests?"></textarea>
+            </div>
+
+            <div id="message" class="message-area"></div>
+
+            <div class="form-actions">
+                <button id="submit-btn" class="btn-primary">Submit Request</button>
+                <button type="button" class="btn-secondary" onclick="history.back()">Cancel</button>
+            </div>
+        </div>
+
+        <!-- My Requests List -->
+        <div class="card mt-4">
+            <h3>My Borrow Requests</h3>
+            <div id="requests-list" class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Item</th>
+                            <th>Pickup Date</th>
+                            <th>Duration</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requests-tbody">
+                        <tr><td colspan="5" class="text-center">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get item from URL params
+        const params = new URLSearchParams(window.location.search);
+        document.getElementById('item-id').value = params.get('itemId') || '';
+        document.getElementById('item-title').value = params.get('itemTitle') || '';
+
+        // Set minimum pickup date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('pickup-date').setAttribute('min', today);
+        document.getElementById('pickup-date').value = today;
+
+        // Load existing requests
+        async function loadRequests() {
+            const res = await fetch('/LibrarySystem/student/borrow-request');
+            const data = await res.json();
+            const tbody = document.getElementById('requests-tbody');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No requests yet</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = data.map(r => `
+                <tr>
+                    <td>${r.requestId}</td>
+                    <td>${r.itemTitle}</td>
+                    <td>${r.expectedPickupDate}</td>
+                    <td>${r.durationDays} days</td>
+                    <td class="status-${r.status.toLowerCase()}">${formatStatus(r.status)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function formatStatus(s) {
+            return { Pending: '⏳ Pending', Approved: '✅ Approved', Rejected: '❌ Rejected', Cancelled: '🗑️ Cancelled' }[s] || s;
+        }
+
+        // Submit request
+        document.getElementById('submit-btn').addEventListener('click', async () => {
+            const itemId = document.getElementById('item-id').value;
+            const itemTitle = document.getElementById('item-title').value;
+            const pickupDate = document.getElementById('pickup-date').value;
+            const durationDays = parseInt(document.getElementById('duration').value);
+            const msgArea = document.getElementById('message');
+            
+            if (!itemId || !itemTitle) {
+                msgArea.innerHTML = '<div class="alert alert-error">❌ No item selected. Go back from catalog.</div>';
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+            msgArea.innerHTML = '';
+
+            const res = await fetch('/LibrarySystem/student/borrow-request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ itemId, itemTitle, pickupDate, durationDays })
+            });
+
+            const result = await res.json();
+            
+            if (result.success) {
+                msgArea.innerHTML = `<div class="alert alert-success">${result.message}</div>`;
+                document.getElementById('notes').value = '';
+                loadRequests();
+            } else {
+                msgArea.innerHTML = `<div class="alert alert-error">${result.message}</div>`;
+            }
+            
+            btn.disabled = false;
+            btn.textContent = 'Submit Request';
+        });
+
+        loadRequests();
+    </script>
+</body>
+</html>
