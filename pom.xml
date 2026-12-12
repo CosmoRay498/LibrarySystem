@@ -10,9 +10,6 @@
     <packaging>war</packaging>
 
     <name>STI College Library System</name>
-    <build>
-        <finalName>LibrarySystem</finalName>
-    </build>
     <description>STI College Library Resource Management System</description>
 
     <properties>
