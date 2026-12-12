@@ -1,0 +1,28 @@
+name: Build LibrarySystem WAR
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build deployable WAR
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - name: Upload WAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: library-system-war
+          path: target/*.war
