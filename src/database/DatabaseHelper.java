@@ -16,6 +16,11 @@ import java.util.stream.Collectors;
 
 
 public class DatabaseHelper {
+    /** Forces account repository initialization during web application startup. */
+    public static void initializeAccountStorage() {
+        // The static initializer loads the account file before this method is entered.
+    }
+
     // ========== RENTAL METHODS ==========
     private static final Map<String, models.Rental> rentalsById = new java.util.HashMap<>();
 
